@@ -1,0 +1,9 @@
+{
+  "name": "qs-tools",
+  "private": true,
+  "type": "module",
+  "description": "Công cụ đọc DWG để bóc / đối chiếu khối lượng",
+  "dependencies": {
+    "@mlightcad/libredwg-web": "*"
+  }
+}

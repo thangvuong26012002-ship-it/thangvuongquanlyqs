@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản lý QS</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070b14;--p:#0c1322;--ln:#1e2a44;--ink:#e6edf7;--mu:#8393ad;--cy:#22d3ee}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1000px 500px at 60% -10%,#13203a,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;padding:clamp(24px,5vw,64px) max(5vw,16px)}
+h1{margin:0 0 6px;font-size:clamp(28px,4vw,40px);line-height:1.1}
+p.sub{margin:0 0 28px;color:var(--mu)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;max-width:1100px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:20px;transition:border-color .2s}
+a.card:hover,a.card:focus-visible{border-color:var(--cy);outline:none}
+a.card b{display:block;font-size:19px;margin-bottom:6px}
+a.card span{color:var(--mu);font-size:14px}
+footer{margin-top:32px;color:var(--mu);font-size:13px;max-width:1100px}
+</style>
+</head>
+<body>
+<h1>Quản lý QS</h1>
+<p class="sub">Vương Hữu Thắng · Bộ công cụ khối lượng, claim và hồ sơ</p>
+<div class="grid">
+  <a class="card" href="claim/"><b>Claim HĐ 333A</b><span>Sunset Town Block 4.6, 4.7 · đợt 9 · nhập dữ liệu, bảng khối lượng, sơ đồ agent</span></a>
+  <a class="card" href="ho-so/"><b>Hồ sơ nghiệm thu</b><span>Luồng hồ sơ BBNT Block 4.5, 4.6, 4.7 · trình ký, lưu trữ, nhắc hạn</span></a>
+  <a class="card" href="du-toan/"><b>Dự toán</b><span>Danh mục → định mức → giá → đơn giá → tổng hợp → giá dự thầu</span></a>
+</div>
+<footer>Công cụ đọc bản vẽ và đối chiếu DBKL nằm trong thư mục <code>tools/</code>; hướng dẫn trong README.</footer>
+</body>
+</html>

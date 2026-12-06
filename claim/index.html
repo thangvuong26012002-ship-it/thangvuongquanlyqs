@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Agent Claim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: phòng điều hành ban đêm — tập trung, chính xác, không ồn ào
+   IDEA: bảng điều khiển trung tâm dự toán: người quyết định ở trên, agent làm việc ở dưới
+   PICTURE: sơ đồ OBS sống, agent sáng lên khi chạy, dây nối chạy dữ liệu
+   COLOUR: nền xanh đen #070b14, cyan #22d3ee chủ đạo, tím #a78bfa phụ, vàng #fbbf24 chờ duyệt, xanh lá #34d399 hoàn tất
+   TYPE: Be Vietnam Pro cho giao diện, JetBrains Mono cho mã & nhật ký; LAYOUT: 3 cột — nghiệp vụ | sơ đồ | luồng + nhật ký */
+:root{color-scheme:dark;--bg:#070b14;--p1:#0c1322;--p2:#111a2d;--ln:#1e2a44;--ink:#e6edf7;--mu:#8393ad;--cy:#22d3ee;--vi:#a78bfa;--am:#fbbf24;--gr:#34d399;--rd:#fb7185;--pk:#f472b6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 60% -10%,#13203a 0,transparent 60%),var(--bg);color:var(--ink);font:14px/1.5 "Be Vietnam Pro",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:12px 18px;border-bottom:1px solid var(--ln);background:#0a1020cc;position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#22d3ee);display:grid;place-items:center;box-shadow:0 0 18px #22d3ee55}
+.brand h1{margin:0;font-size:18px;font-weight:800;line-height:1.1}
+.brand small{color:var(--mu);font-size:12px}
+nav{display:flex;gap:4px;background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:4px;flex-wrap:wrap}
+nav button{background:none;border:0;padding:8px 14px;border-radius:8px;color:var(--mu);font-weight:600;min-height:38px}
+nav button[aria-selected=true]{background:linear-gradient(135deg,#0e7490,#2563eb);color:#fff;box-shadow:0 0 14px #22d3ee44}
+.blk{display:flex;gap:4px}.blk button{border:1px solid var(--ln);background:var(--p1);border-radius:8px;padding:6px 12px;min-height:38px;font-weight:600;color:var(--mu)}.blk button[aria-pressed=true]{border-color:var(--vi);color:#fff;box-shadow:0 0 12px #a78bfa55}
+.stats{display:flex;gap:8px;margin-left:auto}
+.stat{border:1px solid var(--ln);background:var(--p1);border-radius:10px;padding:6px 14px;text-align:center;min-width:76px}
+.stat b{display:block;font-size:20px;color:var(--cy);line-height:1.2}
+.stat span{font-size:11px;color:var(--mu)}
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr) 300px;gap:0;min-height:calc(100vh - 66px)}
+aside,.main,.right{padding:14px}
+aside{border-right:1px solid var(--ln)}.right{border-left:1px solid var(--ln)}
+.h{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--cy);margin:0 0 10px}
+.h span{color:var(--mu);font-weight:500}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cy);box-shadow:0 0 8px var(--cy);margin-right:7px}
+.nv{display:flex;gap:10px;width:100%;text-align:left;background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px;position:relative;overflow:hidden}
+.nv[aria-pressed=true]{border-color:#3b4e7a;background:var(--p2);box-shadow:inset 0 0 0 1px #22d3ee33}
+.nv .ic{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#16213a;border:1px solid var(--ln)}
+.nv b{font-size:13.5px;display:block}.nv .ok{color:var(--gr)}
+.nv small{display:block;color:var(--mu);font-size:11px;font-family:"JetBrains Mono",monospace;margin:2px 0 8px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:10.5px;border:1px solid var(--ln);border-radius:6px;padding:1px 6px;color:var(--mu)}
+.tag.ap{color:var(--am);border-color:#fbbf2455}
+.bar{position:absolute;left:12px;right:12px;bottom:6px;height:3px;border-radius:3px;background:#1a2540}
+.bar i{display:block;height:100%;border-radius:3px;transition:width .5s}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.st{background:var(--p1);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;position:relative}
+.st+.st::before{content:"›";position:absolute;left:-9px;top:50%;transform:translateY(-50%);color:var(--mu)}
+.st.on{border-color:var(--vi);box-shadow:0 0 16px #a78bfa44}
+.st b{font-size:12.5px;display:block}.st small{color:var(--mu);font-size:11px;display:block}
+.st .v{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--cy);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board{position:relative;border:1px solid var(--ln);border-radius:14px;padding:14px;background:linear-gradient(#0b1220,#090e1a);background-image:radial-gradient(#1b2742 1px,transparent 1px);background-size:22px 22px}
+.board>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.layer{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--cy);border:1px solid #22d3ee55;border-radius:20px;padding:4px 12px;background:#0a1626;position:relative;z-index:1}
+.layer.ai{color:var(--gr);border-color:#34d39955}
+.row{display:grid;gap:12px;margin:14px 0 22px;position:relative;z-index:1}
+.r4{grid-template-columns:repeat(4,minmax(0,1fr))}.r5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nd{background:#0f1729;border:1px solid var(--ln);border-radius:12px;padding:10px;opacity:.38;transition:.3s;position:relative}
+.nd.rel{opacity:1}
+.nd.run{border-color:var(--cy);box-shadow:0 0 18px #22d3ee55}
+.nd.wait{border-color:var(--am);box-shadow:0 0 18px #fbbf2455}
+.nd.done{border-color:#34d39999}
+.nd .t{display:flex;gap:8px;align-items:center}
+.nd .av{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#17223b;font-size:14px}
+.nd b{font-size:12.5px;display:block;line-height:1.25}
+.nd small{font-size:10.5px;color:var(--mu);display:block}
+.nd .id{font-family:"JetBrains Mono",monospace;font-size:10px;color:#56658a}
+.nd .s{display:inline-block;margin-top:8px;font-size:10.5px;padding:1px 8px;border-radius:6px;background:#1a2540;color:var(--mu)}
+.nd.run .s{background:#083344;color:var(--cy)}.nd.wait .s{background:#422006;color:var(--am)}.nd.done .s{background:#052e2b;color:var(--gr)}
+.pend{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:-14px;white-space:nowrap;font-size:10.5px;color:var(--am);border:1px solid var(--am);background:#1c1405;border-radius:8px;padding:2px 8px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.btn{border:1px solid var(--ln);background:var(--p2);border-radius:10px;padding:9px 16px;font-weight:600;min-height:40px}
+.btn.pri{background:linear-gradient(135deg,#0891b2,#4f46e5);border:0}
+.btn.ok{background:#065f46;border-color:#10b981}.btn.no{border-color:#9f1239;color:#fda4af}
+.btn:disabled{opacity:.4;cursor:default}
+.steps{list-style:none;margin:0 0 18px;padding:0}
+.steps li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--ln)}
+.steps .n{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--ln);display:grid;place-items:center;font-size:11px;color:var(--mu)}
+.steps li.run .n{border-color:var(--cy);color:var(--cy)}.steps li.done .n{background:var(--gr);color:#022c22;border-color:var(--gr)}.steps li.wait .n{border-color:var(--am);color:var(--am)}
+.steps b{font-size:12px;color:var(--cy);display:block}.steps li.wait b{color:var(--am)}
+.steps p{margin:0;font-size:12.5px}
+.log{background:#060a12;border:1px solid var(--ln);border-radius:10px;padding:10px;height:340px;overflow:auto;font:11.5px/1.6 "JetBrains Mono",monospace}
+.log div{color:#9fb0c9}.log time{color:#56658a;margin-right:6px}
+.log .a{color:var(--cy)}.log .w{color:var(--am)}.log .g{color:var(--gr)}.log .r{color:var(--rd)}
+.pane{display:none}.pane.show{display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left}
+th{color:var(--mu);font-weight:600;font-size:12px}
+td.num{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.chip{font-size:11px;border-radius:6px;padding:1px 8px}
+.chip.g{background:#052e2b;color:var(--gr)}.chip.w{background:#422006;color:var(--am)}.chip.r{background:#4c0519;color:var(--rd)}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:14px}
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.note{color:var(--mu);font-size:11.5px;margin-top:10px}
+.scroll{overflow-x:auto}
+.up{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;margin-bottom:12px}
+.up label{display:grid;gap:4px;font-size:12px;color:var(--mu)}
+.up input[type=number]{width:90px;font:16px "JetBrains Mono",monospace;background:#060a12;color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:8px}
+.up input:focus-visible{outline:2px solid var(--cy)}
+.file{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.fm{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.fm label,.sc label.f{display:grid;gap:4px;font-size:12px;color:var(--mu)}
+.fm input,.fm select,.sc textarea,.sc input[type=number],.fl select{font:15px "Be Vietnam Pro",sans-serif;background:#060a12;color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:9px 10px;min-height:42px;width:100%}
+.fm input:focus-visible,.fm select:focus-visible,.sc textarea:focus-visible{outline:2px solid var(--cy)}
+.sec{margin:0 0 14px}.sec h3{margin:0 0 10px;font-size:14px;display:flex;gap:10px;align-items:center}
+.sec h3 i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#0e7490;font-size:12px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
+.slot{border:1px dashed var(--ln);border-radius:10px;padding:10px;min-height:96px}
+.slot.ok{border-style:solid;border-color:#34d39977}.slot.miss{border-color:#fb718577}
+.slot header{all:unset;display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:13px}
+.slot ul{list-style:none;margin:8px 0 0;padding:0;font-size:12px}
+.slot li{display:flex;gap:6px;align-items:center;padding:3px 0;border-top:1px solid #16213a}
+.slot li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl select{min-height:30px;padding:2px 4px;font-size:11.5px;width:auto}
+.drop{border:1.5px dashed #22d3ee66;border-radius:12px;padding:18px;text-align:center;color:var(--mu)}
+.drop.hov{background:#0b2233;border-color:var(--cy)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:20px;padding:6px 12px;font-size:12.5px;cursor:pointer;min-height:36px}
+.chips input{accent-color:#22d3ee}
+.chips label:has(input:checked){border-color:var(--cy);background:#0a2030;color:#fff}
+.sc{display:grid;gap:12px}
+.meter{height:8px;background:#1a2540;border-radius:8px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,#0891b2,#34d399);transition:width .4s}
+pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);border-radius:10px;padding:14px;font:12.5px/1.6 "JetBrains Mono",monospace;max-height:420px;overflow:auto;margin:10px 0 0}
+.live{display:none;align-items:center;gap:8px;border:1px solid #fb718566;background:#2a0f17;border-radius:10px;padding:6px 12px;font-size:12.5px;max-width:420px}
+.live.show{display:flex}.live b{color:#fb7185;font-size:11.5px}.live span{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live i{flex:none;width:9px;height:9px;border-radius:50%;background:#64748b}.live.on i{background:#fb7185;box-shadow:0 0 10px #fb7185;animation:pl 1.2s infinite}
+@keyframes pl{50%{opacity:.35}}
+#lvRes table{width:100%;font-size:12.5px;margin:4px 0 14px}#lvRes td{padding:5px 6px;border-bottom:1px solid var(--ln)}#lvRes td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+#upMsg{flex-basis:100%;font-size:12.5px;color:var(--mu)}#upMsg b{color:var(--gr)}#upMsg.err{color:var(--rd)}
+@media(max-width:1200px){.grid{grid-template-columns:240px minmax(0,1fr)}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--ln);display:grid;grid-template-columns:1fr 1fr;gap:16px}.flow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:800px){.grid{grid-template-columns:1fr}aside{border-right:0}.right{grid-template-columns:1fr}.r5{grid-template-columns:repeat(2,minmax(0,1fr))}.r4{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{margin-left:0}.st+.st::before{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg></div>
+    <div><h1>KHỐI LƯỢNG & CLAIM</h1><small class="mono" id="sub"></small></div>
+  </div>
+  <div class="blk" id="blk"></div>
+  <nav role="tablist">
+    <button role="tab" aria-selected="false" data-p="nhap">Nhập dữ liệu</button>
+    <button role="tab" aria-selected="true" data-p="so-do">Sơ đồ Agent</button>
+    <button role="tab" aria-selected="false" data-p="quy-trinh">Quy trình</button>
+    <button role="tab" aria-selected="false" data-p="du-lieu">Bảng khối lượng</button>
+    <button role="tab" aria-selected="false" data-p="tai-lieu">Tài liệu</button>
+  </nav>
+  <div class="live" id="liveBar"><i></i><b>TRỰC TIẾP</b><span id="lvT"></span></div>
+  <div class="stats">
+    <div class="stat"><b>10</b><span>AI agent</span></div>
+    <div class="stat"><b id="sMsg">37</b><span>Giao tiếp</span></div>
+    <div class="stat"><b id="sDone">0/6</b><span>Nghiệp vụ</span></div>
+  </div>
+</header>
+
+<div class="grid">
+  <aside>
+    <p class="h"><span style="color:var(--cy)"><i class="dot"></i>DANH MỤC NGHIỆP VỤ</span><span>6 luồng</span></p>
+    <div id="nvList"></div>
+  </aside>
+
+  <section class="main">
+    <div class="pane" id="nhap">
+      <div class="card sec"><h3><i>1</i>Thông tin đợt claim</h3>
+        <div class="fm">
+          <label>Dự án<input data-k="duan" value="Khu đô thị Núi Ông Quán – Sunset Town"></label>
+          <label>Hạng mục<input data-k="hm" value="Thi công phần thô kết cấu Block 4.6, 4.7"></label>
+          <label>Số hợp đồng<input data-k="hd" value="333A/2025/HĐ/PCC-CENTRAL"></label>
+          <label>Đợt thanh toán<input data-k="dot" type="number" min="1" value="10"></label>
+          <label>Kỳ từ ngày<input data-k="tu" type="date" value="2026-11-16"></label>
+          <label>Đến ngày<input data-k="den" type="date" value="2026-12-15"></label>
+          <label>Người lập<input data-k="nl" placeholder="Kỹ sư khối lượng"></label>
+          <label>Mục đích<select data-k="md"><option>Thanh toán đợt</option><option>Quyết toán</option><option>Kiểm tra BOQ</option><option>Phát sinh (VO)</option></select></label>
+        </div>
+      </div>
+      <div class="card sec"><h3><i>2</i>Hồ sơ đầu vào <span class="tag" id="chkTag" style="margin-left:auto"></span></h3>
+        <div class="drop" id="drop">Kéo thả thư mục / file vào đây, hoặc
+          <span class="btn pri file" style="margin:6px">📁 Chọn thư mục hồ sơ<input type="file" id="inDir" webkitdirectory multiple></span>
+          <span class="btn file" style="margin:6px">📄 Thêm file<input type="file" id="inFiles" multiple></span>
+          <div class="note">Trang tự phân loại theo tên và đuôi file; đổi nhóm bằng ô chọn cạnh từng file. File chỉ được liệt kê trong trình duyệt, không gửi đi đâu.</div>
+        </div>
+        <div class="meter" style="margin-top:12px"><i id="meter" style="width:0"></i></div>
+        <div class="slots" id="slots"></div>
+      </div>
+      <div class="card sec sc"><h3><i>3</i>Phạm vi bóc tách</h3>
+        <label class="f">Tầng / khu vực<div class="chips" id="cTang"></div></label>
+        <label class="f">Nhóm cấu kiện<div class="chips" id="cCk"></div></label>
+        <label class="f">Loại khối lượng<div class="chips" id="cKl"></div></label>
+        <label class="f">Quy tắc đo bóc<div class="chips" id="cQt"></div></label>
+        <div class="fm"><label>Làm tròn (số lẻ)<input data-k="lt" type="number" min="0" max="4" value="2"></label><label>Tổng số tầng nổi<input data-k="nt" type="number" min="1" max="60" value="12"></label></div>
+        <label class="f">Ghi chú cho người bóc<textarea data-k="gc" rows="3" placeholder="VD: Cột C3 trục 5 đã đổi tiết diện theo RFI-012; chưa bóc phần lõi thang máy."></textarea></label>
+      </div>
+      <div class="card sec"><h3><i>4</i>Phiếu yêu cầu bóc tách</h3>
+        <div class="ctl" style="margin:0"><button class="btn pri" id="mkReq">Tạo phiếu</button><button class="btn" id="cpReq" disabled>Sao chép phiếu</button><button class="btn" id="ldBoq" disabled>Nạp file KL / BOQ vào bảng</button></div>
+        <pre class="req" id="req" hidden></pre>
+        <p class="note" id="reqNote">Sao chép phiếu và dán vào chat với Claude. Nhớ thêm cùng thư mục này bằng “Add folder” trong app Claude trên máy tính để Claude mở được bản vẽ.</p>
+      </div>
+    </div>
+
+    <div class="pane show" id="so-do">
+      <p class="h"><span style="color:var(--mu)">LUỒNG DỮ LIỆU — TỪ BẢN VẼ SHOP ĐẾN ĐỀ NGHỊ THANH TOÁN</span></p>
+      <div class="flow" id="flow"></div>
+      <p class="h"><span style="color:var(--mu)">OBS AGENT AI — THỰC HIỆN → KIỂM TRA → PHÊ DUYỆT</span></p>
+      <div class="board" id="board">
+        <svg id="wires"></svg>
+        <span class="layer">OBS — NGƯỜI QUYẾT ĐỊNH</span>
+        <div class="row r4" id="hum"></div>
+        <span class="layer ai">LỚP AI AGENT — XỬ LÝ TỰ ĐỘNG</span>
+        <div class="row r5" id="ais"></div>
+      </div>
+      <div class="ctl">
+        <button class="btn pri" id="run">▶ Chạy nghiệp vụ</button>
+        <button class="btn ok" id="ok" disabled>✓ Phê duyệt</button>
+        <button class="btn no" id="no" disabled>↺ Trả lại</button>
+        <button class="btn" id="all">Chạy cả 6 luồng</button>
+        <button class="btn" id="reset">Đặt lại</button>
+      </div>
+    </div>
+
+    <div class="pane" id="quy-trinh"><div class="card scroll"><table><thead><tr><th>Mã</th><th>Nghiệp vụ</th><th>Bước</th><th>Người / Agent</th><th>Nội dung</th></tr></thead><tbody id="qtBody"></tbody></table></div></div>
+
+    <div class="pane" id="du-lieu">
+      <div class="card up">
+        <span class="btn pri file">⬆ Tải file Excel khối lượng<input type="file" id="upFile" accept=".xlsx,.xls,.csv"></span>
+        <label>Thu hồi tạm ứng %<input type="number" id="pTa" value="32" min="0" max="100" step="0.5"></label>
+        <label>Giữ lại %<input type="number" id="pBh" value="10" min="0" max="100" step="0.5"></label>
+        <label>Thuế GTGT %<input type="number" id="pVat" value="8" min="0" max="100" step="0.5"></label>
+        <label style="display:flex;gap:8px;align-items:center;min-height:42px"><input type="checkbox" id="pPs" style="width:18px;height:18px;accent-color:#22d3ee">Tách phần vượt KL hợp đồng sang phát sinh</label>
+        <button class="btn" id="upClear">Về dữ liệu đợt 9</button>
+        <div id="upMsg"><b>Đang dùng dữ liệu HSTT đợt 9</b> (284 công việc, sheet KLHT). Đợt sau: tải file hồ sơ thanh toán mới lên đây.</div>
+      </div>
+      <div class="card scroll"><table><thead><tr><th>Mã BOQ</th><th>Công việc</th><th>ĐVT</th><th class="num">KL hợp đồng</th><th class="num">Lũy kế trước</th><th class="num">Kỳ này</th><th class="num">Lũy kế</th><th class="num">% HĐ</th><th class="num">Đơn giá</th><th class="num">Thành tiền kỳ này</th><th>Kiểm soát</th></tr></thead><tbody id="nlBody"></tbody></table></div>
+      <div class="card" style="margin-top:12px"><table><tbody id="sumBody"></tbody></table></div><p class="note">Số liệu từ HỒ SƠ THANH TOÁN ĐỢT 9.xlsx, sheet KLHT (giai đoạn 16/10–15/11/2026). Chưa trừ các khoản đã thanh toán các đợt trước và các khoản khấu trừ khác (mục i, j của sheet GTTT).</p>
+    </div>
+
+    <div class="pane" id="tai-lieu"><div class="docs" id="docs"></div></div>
+  </section>
+
+  <section class="right">
+    <div>
+      <p class="h"><span style="color:var(--cy)"><i class="dot"></i>LUỒNG NGHIỆP VỤ</span><span id="curCode"></span></p>
+      <ol class="steps" id="steps"></ol>
+      <div id="lvRes"></div>
+    </div>
+    <div>
+      <p class="h"><span style="color:var(--gr)"><i class="dot" style="background:var(--gr);box-shadow:0 0 8px var(--gr)"></i>NHẬT KÝ HỆ THỐNG</span><span id="clock" class="mono"></span></p>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const HUM=[
+ {id:'H1',ic:'🏛️',n:'Chủ đầu tư / Ban QLDA',p:'Phê duyệt thanh toán',c:'OBS-CDT-01'},
+ {id:'H2',ic:'🧐',n:'Tư vấn giám sát',p:'Xác nhận khối lượng',c:'OBS-TVGS-01'},
+ {id:'H3',ic:'🔍',n:'Trưởng QS (Kiểm tra)',p:'Kiểm tra bảng tính',c:'OBS-CHK-01'},
+ {id:'H4',ic:'📏',n:'Kỹ sư khối lượng',p:'Đo bóc & lập claim',c:'OBS-MKR-01'}];
+const AIS=[
+ ['A1','📐','Agent Đọc bản vẽ'],['A2','📏','Agent Đo bóc KL'],['A3','🔗','Agent Khớp BOQ'],['A4','✅','Agent Đối chiếu NT'],['A5','➕','Agent Lũy kế'],
+ ['A6','⚠️','Agent Kiểm soát vượt HĐ'],['A7','🏷️','Agent Áp đơn giá'],['A8','📑','Agent Lập hồ sơ claim'],['A9','📤','Agent Xuất Excel'],['A10','📜','Agent Hợp đồng']
+].map(([id,ic,n],i)=>({id,ic,n,p:'OBS: AI tự vận hành',c:'AI-'+String(i+1).padStart(2,'0')}));
+const ALL=[...HUM,...AIS],byId=Object.fromEntries(ALL.map(x=>[x.id,x]));
+
+const D9=[["I.1-001","[B4.6] San sửa hố móng, giằng móng thủ công. (Bao gồm đào đắp bằng thủ công các vị trí sàn đào máy chênh lệch cao độ trong phạm vi 0.10m và bơm nướ","m2",3128.0,264700.0,1322.9123157588883,0.0],["I.1-002","[B4.6] Bê tông lót móng, đài móng, giằng móng B10 đá 1x2, đổ bằng máy bơm bê tông tự hành","m3",94.0000766472692,2138900.0,132.2912315758888,0.0],["I.1-003","[B4.6] Bê tông móng, đài móng, giằng móng B35 đá 1x2, đổ bằng máy bơm bê tông tự hành","m3",1402.5304685390063,2255600.0,2186.6763815758886,0.0],["I.1-004","[B4.6] SXLD, tháo dỡ ván khuôn bê tông lót","100m2",1.5598998517782792,26900000.0,1.815721999999999,0.0],["I.1-005","[B4.6] SXLD, tháo dỡ ván khuôn móng, đài móng, giằng móng","100m2",18.1513837097452,26900000.0,22.277844500000004,0.0],["I.1-006","[B4.6] Sản xuất lắp dựng cốt thép móng, giằng móng, đài móng","tấn",143.33578146811746,24600500.0,256.70301638878504,0.0],["I.1-007","[B4.6] Đập bê tông đầu cọc D1000 chiều cao đục TB 2~2,5m (Bao gồm bốc xúc vận chuyển và đổ thải cự ly trung bình 1,5-2,0km)","cọc",126.0,6600000.0,0.0,0.0],["I.1-008","[B4.6] Đập bê tông đầu cọc D800 chiều cao đục TB 2~2,5m (Bao gồm bốc xúc vận chuyển và đổ thải cự ly trung bình 1,5-2,0km)","cọc",28.0,4224000.0,0.0,0.0],["I.1-009","[B4.6] Bê tông lót sàn hầm B10 đá 1x2, đổ bằng máy bơm bê tông tự hành","m3",531.25,2138900.0,175.25707800000004,0.0],["I.1-010","[B4.6] SXLD, tháo dỡ ván khuôn bê tông lót","100m2",0.53125,26900000.0,0.0,0.0],["I.1-011","[B4.6] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao <=4m","100m2",76.5,38700000.0,13.90294349999999,0.0],["I.1-012","[B4.6] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao 4m<h<=8m","100m2",25.5,45100000.0,69.58304830000009,6.776035000000007],["I.1-013","[B4.6] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao 8m<h<=12m","100m2",0.0,54120000.0,0.0,0.0],["I.1-014","[B4.6] Sản xuất lắp dựng cốt thép dầm, sàn phẳng. Đơn giá không đổi theo chiều cao lắp dựng","tấn",286.875,24600500.0,385.1233548130991,18.125952977396764],["I.1-015","[B4.6] Bê tông dầm sàn B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao dầm, sàn","m3",3187.5,2316500.0,3132.485658750005,140.33084999999937],["I.1-016","[B4.6] Phụ gia đông kết nhanh R7. Khối lượng thanh toán theo các cấu kiện được xác nhận của bên A. Không bao gồm R7 cho việc đẩy nhanh tiến độ của ","m3",1.0,69300.0,0.0,0.0],["I.1-017","[B4.6] Sản xuất lắp dựng cốt thép cột vuông, chữ nhật","tấn",104.953014372006,24600500.0,558.7671402084692,21.243980883130803],["I.1-018","[B4.6] Sản xuất lắp dựng cốt thép vách, tường thang máy","tấn",166.751244,24600500.0,357.99474506334974,13.116705757386626],["I.1-019","[B4.6] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao <=4m","100m2",15.2658929995645,25500000.0,5.0535456,0.0],["I.1-020","[B4.6] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao 4m<h<=8m","100m2",22.89883949934675,28900000.0,43.13962539999996,2.548500000000004],["I.1-021","[B4.6] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao 8m<h<=12m","100m2",0.0,37570000.0,0.0,0.0],["I.1-022","[B4.6] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao <=4m. Bao gồm vách có ụ neo (nếu có)","100m2",17.1094,25500000.0,0.0,0.0],["I.1-023","[B4.6] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao 4m<h<=8m. Bao gồm vách có ụ neo (nếu có)","100m2",33.42128,28900000.0,56.350236000000024,3.375],["I.1-024","[B4.6] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao 8m<h<=12m. Bao gồm vách có ụ neo (nếu có)","100m2",0.0,37570000.0,0.0,0.0],["I.1-025","[B4.6] Bê tông cột B45 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao cột","m3",636.078874981855,2597000.0,2071.847841538294,52.30274999999983],["I.1-026","[B4.6] Bê tông vách B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao vách","m3",1010.6136,2575400.0,503.7173822406069,99.22499999999997],["I.1-027","[B4.6] Phụ gia đông kết nhanh R7. Khối lượng thanh toán theo các cấu kiện được xác nhận của bên A. Không bao gồm R7 cho việc đẩ nhanh tiến độ của b","m3",1.0,69300.0,0.0,0.0],["I.2-028","[B4.7] San sửa hố móng, giằng móng thủ công. (Bao gồm đào đắp bằng thủ công các vị trí sàn đào máy chênh lệch cao độ trong phạm vi 0.10m và bơm nướ","m2",3162.0,264700.0,1236.4779886480444,0.0],["I.2-029","[B4.7] Bê tông lót móng, đài móng, giằng móng B10 đá 1x2, đổ bằng máy bơm bê tông tự hành","m3",105.37671381051744,2138900.0,123.64779886480453,0.0],["I.2-030","[B4.7] Bê tông móng, đài móng, giằng móng B35 đá 1x2, đổ bằng máy bơm bê tông tự hành","m3",1572.2758647139824,2255600.0,2129.0961488648018,0.0],["I.2-031","[B4.7] SXLD, tháo dỡ ván khuôn bê tông lót","100m2",1.748691342781832,26900000.0,1.7360820000000001,0.0],["I.2-032","[B4.7] SXLD, tháo dỡ ván khuôn móng, đài móng, giằng móng","100m2",20.34820858310731,26900000.0,21.05261449999999,0.0],["I.2-033","[B4.7] Sản xuất lắp dựng cốt thép móng, giằng móng, đài móng","tấn",160.68341815561143,24600500.0,213.65308692684644,0.0],["I.2-034","[B4.7] Đập bê tông đầu cọc D1000 chiều cao đục TB 2~2,5m (Bao gồm bốc xúc vận chuyển và đổ thải cự ly trung bình 1,5-2,0km)","cọc",126.0,6600000.0,0.0,0.0],["I.2-035","[B4.7] Đập bê tông đầu cọc D800 chiều cao đục TB 2~2,5m (Bao gồm bốc xúc vận chuyển và đổ thải cự ly trung bình 1,5-2,0km)","cọc",28.0,4224000.0,0.0,0.0],["I.2-036","[B4.7] Bê tông lót sàn hầm B10 đá 1x2, đổ bằng máy bơm bê tông tự hành","m3",529.9759865088423,2138900.0,177.917474,0.0],["I.2-037","[B4.7] SXLD, tháo dỡ ván khuôn bê tông lót","100m2",0.5299759865088423,26900000.0,0.0,0.0],["I.2-038","[B4.7] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao <=4m","100m2",76.3165420572733,38700000.0,26.010453500000036,0.0],["I.2-039","[B4.7] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao 4m<h<=8m","100m2",25.438847352424432,45100000.0,55.904696700000066,0.0],["I.2-040","[B4.7] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao 8m<h<=12m","100m2",0.0,54120000.0,0.0,0.0],["I.2-041","[B4.7] Sản xuất lắp dựng cốt thép dầm, sàn phẳng. Đơn giá không đổi theo chiều cao lắp dựng","tấn",286.18703271477483,24600500.0,381.2590361696599,0.0],["I.2-042","[B4.7] Bê tông dầm sàn B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao dầm, sàn","m3",3179.8559190530536,2316500.0,3013.5712950000043,0.0],["I.2-043","[B4.7] Phụ gia đông kết nhanh R7. Khối lượng thanh toán theo các cấu kiện được xác nhận của bên A. Không bao gồm R7 cho việc đẩy nhanh tiến độ của ","m3",0.9976018569578208,69300.0,0.0,0.0],["I.2-044","[B4.7] Sản xuất lắp dựng cốt thép cột vuông, chữ nhật","tấn",104.70132203083404,24600500.0,625.2599052439832,0.0],["I.2-045","[B4.7] Sản xuất lắp dựng cốt thép vách, tường thang máy","tấn",166.3513506644267,24600500.0,338.26040504014827,0.0],["I.2-046","[B4.7] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao <=4m","100m2",15.229283204484943,25500000.0,6.436510000000001,0.0],["I.2-047","[B4.7] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao 4m<h<=8m","100m2",22.843924806727415,28900000.0,47.49648999999997,0.0],["I.2-048","[B4.7] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao 8m<h<=12m","100m2",0.0,37570000.0,0.0,0.0],["I.2-049","[B4.7] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao <=4m. Bao gồm vách có ụ neo (nếu có)","100m2",17.068369211434142,25500000.0,0.0,0.0],["I.2-050","[B4.7] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao 4m<h<=8m. Bao gồm vách có ụ neo (nếu có)","100m2",33.34113098990728,28900000.0,45.7213225,0.0],["I.2-051","[B4.7] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao 8m<h<=12m. Bao gồm vách có ụ neo (nếu có)","100m2",0.0,37570000.0,0.0,0.0],["I.2-052","[B4.7] Bê tông cột B45 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao cột","m3",634.5534668535402,2597000.0,1795.086199999999,0.0],["I.2-053","[B4.7] Bê tông vách B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao vách","m3",1008.1900040268283,2575400.0,604.6782956184969,0.0],["I.2-054","[B4.7] Phụ gia đông kết nhanh R7. Khối lượng thanh toán theo các cấu kiện được xác nhận của bên A. Không bao gồm R7 cho việc đẩ nhanh tiến độ của b","m3",1.0,69300.0,0.0,0.0],["II.2.1-055","[B4.6] Bê tông cột B45 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao cột","m3",1023.4636931660878,2427200.0,0.0,431.22639999999996],["II.2.1-056","[B4.6] Bê tông cột B40 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao cột","m3",1023.4636931660878,2272800.0,0.0,0.0],["II.2.1-057","[B4.6] Bê tông cột B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao cột","m3",906.0748220787106,2241800.0,0.0,0.0],["II.2.1-058","[B4.6] Bê tông tường, vách thang máy B45 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao tường, vách","m3",537.455438773772,2427200.0,0.0,220.0183700000001],["II.2.1-059","[B4.6] Bê tông tường, vách thang máy B40 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao tường, vách","m3",390.482153336031,2272800.0,0.0,0.0],["II.2.1-060","[B4.6] Bê tông tường, vách thang máy B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao tường, vách","m3",239.04672428562304,2241800.0,0.0,0.0],["II.2.1-061","[B4.6] Bê tông xà dầm, sàn phẳng B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao dầm, sàn","m3",8326.97633115915,2201700.0,0.0,0.0],["II.2.1-062","[B4.6] Phụ gia đông kết nhanh R7. Khối lượng thanh toán theo các cấu kiện được xác nhận của bên A. Không bao gồm R7 cho việc đẩy nhanh tiến độ của ","m3",1.0,69300.0,0.0,0.0],["II.2.1-063","[B4.6] Sản xuất lắp dựng cốt thép cột vuông, chữ nhật. Đơn giá không đổi theo chiều cao lắp dựng","Tấn",192.18931305284755,24600500.0,0.0,312.96832236771746],["II.2.1-064","[B4.6] Sản xuất lắp dựng cốt thép vách, tường thang máy. Đơn giá không đổi theo chiều cao lắp dựng","Tấn",965.4982068285087,24600500.0,0.0,82.21324931419188],["II.2.1-065","[B4.6] Sản xuất lắp dựng cốt thép dầm, sàn phẳng. Đơn giá không đổi theo chiều cao lắp dựng","Tấn",1470.4960341093235,24600500.0,0.0,0.0],["II.2.1-066","[B4.6] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao <=4m","100m2",178.29087258236245,25500000.0,0.0,0.0],["II.2.1-067","[B4.6] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao 4m<h<=8m","100m2",19.81009695359583,28900000.0,0.0,17.439839999999997],["II.2.1-068","[B4.6] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao <=4m","100m2",127.84148957818435,25500000.0,0.0,0.0],["II.2.1-069","[B4.6] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao 4m<h<=8m","100m2",14.204609953131595,28900000.0,0.0,13.255483000000003],["II.2.1-070","[B4.6] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao <=4m","100m2",565.7262836387584,27800000.0,0.0,0.0],["II.2.1-071","[B4.6] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao 4m<h<=8m","100m2",62.858475959862055,38700000.0,0.0,0.0],["II.2.1-072","[B4.6] SXLD, tháo dỡ ván khuôn cho cầu thang thường, chiều cao <=4m","100m2",56.08192890343076,41400000.0,0.0,0.0],["II.2.1-073","[B4.6] SXLD, tháo dỡ ván khuôn cho cầu thang thường, chiều cao 4m<h<8m","100m2",0.0,49680000.0,0.0,0.0],["II.2.1-074","[B4.6] SXLD, tháo dỡ ván khuôn cho cầu thang thường, chiều cao 8m<h<12m","100m2",0.0,58622400.0,0.0,0.0],["II.2.1-075","[B4.6] Sản xuất lắp dựng cốt thép cầu thang bộ. Bao gồm tất cả các cấu kiện cầu thang. Đơn giá không đổi theo chiều cao lắp dựng","Tấn",106.87295598695052,25707600.0,0.0,0.0],["II.2.1-076","[B4.6] Bê tông cầu thang thường B20 đá 1x2. Đơn giá không đổi theo chiều cao","m3",454.6716767709288,2279000.0,0.0,0.0],["II.2.1-077","[B4.6] Bê tông cầu thang thường B30 đá 1x2. Đơn giá ko đổi theo chiều cao","m3",194.85929004468377,2201700.0,0.0,0.0],["II.2.1-078","[B4.6] SXLD, tháo dỡ ván khuôn ram dốc","100m2",3.8814581581787606,41400000.0,0.0,0.0],["II.2.1-079","[B4.6] Sản xuất lắp dựng cốt thép ram dốc","tấn",4.529908310864196,25707600.0,0.0,0.0],["II.2.1-080","[B4.6] Bê tông ram dốc B30 đá 1x2","m3",78.63838551355498,2201700.0,0.0,0.0],["II.2.1-081","[B4.6] Bê tông Sê nô, mương nước, tường đỉnh mái. Bê tông B30 đá 1x2","m3",23.161,2664400.0,0.0,0.0],["II.2.1-082","[B4.6] Sản xuất lắp dựng cốt thép sê nô, mương nước, tường đỉnh mái","tấn",1.235,25707600.0,0.0,0.0],["II.2.1-083","[B4.6] SXLD, tháo dỡ ván khuôn gỗ cho sê nô, mương nươc, tường đỉnh mái","100m2",1.378,41400000.0,0.0,0.0],["II.2.2-084","[B4.6] Bê tông lanh tô, bổ trụ thường đá B20 đá 1x2","m3",295.65649852959103,2298700.0,0.0,0.0],["II.2.2-085","[B4.6] Bê tông lanh tô, bổ trụ dạng vòm, giật cấp đá B20 đá 1x2","m3",15.732293885163935,2492800.0,0.0,0.0],["II.2.2-086","[B4.6] Sản xuất lắp dựng cốt thép lanh tô, bổ trụ thường, giằng tường, thép râu câu tường","Tấn",53.59944435214752,26348900.0,0.0,0.0],["II.2.2-087","[B4.6] Sản xuất lắp dựng cốt thép lanh tô, bổ trụ dạng vòm, giật cấp","Tấn",2.3989594152073788,28895900.0,0.0,0.0],["II.2.2-088","[B4.6] SXLD, tháo dỡ ván khuôn cho lanh tô, bổ trụ thường","100m2",57.34595670012991,30000000.0,0.0,0.0],["II.2.2-089","[B4.6] SXLD, tháo dỡ ván khuôn cho lanh tô, bổ trụ dạng vòm, giật cấp","100m2",2.416681555126205,45000000.0,0.0,0.0],["II.2.2-090","[B4.6] SXLD, tháo dỡ ván khuôn cho gờ chân tường, gở cửa đi, bậu cửa sổ","100m2",73.08396276210152,30000000.0,0.0,0.0],["II.2.2-091","[B4.6] Bê tông gờ chân tường, gở cửa đi, bậu cửa sổ đá B7,5 đá 1x2","m3",508.60602452925036,2138900.0,0.0,0.0],["II.2.3-092","[B4.6] Khoan cấy D8mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,19100.0,0.0,0.0],["II.2.3-093","[B4.6] Khoan cấy D10mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,22000.0,0.0,0.0],["II.2.3-094","[B4.6] Khoan cấy D12mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,29700.0,0.0,0.0],["II.2.3-095","[B4.6] Khoan cấy D14mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,42200.0,0.0,0.0],["II.2.3-096","[B4.6] Khoan cấy D16mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,58200.0,0.0,0.0],["II.2.3-097","[B4.6] Khoan cấy D18mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,70000.0,0.0,0.0],["II.2.3-098","[B4.6] Khoan cấy D8mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,27300.0,0.0,0.0],["II.2.3-099","[B4.6] Khoan cấy D10mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,30500.0,0.0,0.0],["II.2.3-100","[B4.6] Khoan cấy D12mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,40300.0,184.0,0.0],["II.2.3-101","[B4.6] Khoan cấy D14mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,56600.0,0.0,0.0],["II.2.3-102","[B4.6] Khoan cấy D16mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,77400.0,0.0,0.0],["II.2.3-103","[B4.6] Khoan cấy D18mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,97600.0,0.0,0.0],["II.2.3-104","[B4.6] Khoan cấy D20mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,148400.0,0.0,0.0],["II.2.3-105","[B4.6] Khoan cấy D22mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,189000.0,0.0,0.0],["II.2.3-106","[B4.6] Khoan cấy D25mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,247400.0,0.0,0.0],["II.2.3-107","[B4.6] Chống thấm mạch ngừng bê tông bằng tấm Sika Waterbar V20 hoặc tương đương","m",740.6295546989802,234700.0,349.29,0.0],["II.2.3-108","[B4.6] Láng nền sàn phẳng không đánh màu dày 3-5 cm M100 (bảo vệ lớp chống thấm) hoặc bê tông đá mi M100","m2",560.9903543880573,128600.0,0.0,0.0],["II.2.3-109","[B4.6] Cung cấp và thi công lắp đặt ống chờ Upvc D90 xuyên sàn. Chiều dài ống <=500mm. Bao gồm đầu bịt, đầu nối và phụ kiện","hệ",1.0,322000.0,0.0,0.0],["II.2.3-110","[B4.6] Cung cấp và thi công lắp đặt ống chờ Upvc D90 xuyên sàn. Chiều dài ống <=1000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,481000.0,0.0,0.0],["II.2.3-111","[B4.6] Cung cấp và thi công lắp đặt ống chờ Upvc D90 xuyên sàn. Chiều dài ống <=2000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,648000.0,0.0,0.0],["II.2.3-112","[B4.6] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống <=500mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,279000.0,0.0,0.0],["II.2.3-113","[B4.6] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống <=1000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,363000.0,0.0,0.0],["II.2.3-114","[B4.6] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống <=2000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,446000.0,0.0,0.0],["II.2.3-115","[B4.6] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống <=3000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,529000.0,0.0,0.0],["II.2.3-116","[B4.6] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống từ >3000mm đến <= 5000mm. Bao gồm đầu bịt và đầu nối theo bản","hệ",1.0,612000.0,0.0,0.0],["II.2.3-117","[B4.6] Cung cấp và thi công lắp đặt ống chờ Upvc D60 xuyên sàn (- Chiều dài ống D60 320mm + 1 đầu bịt upvc D60 + 1 đầu nối upvc D60)","hệ",1.0,279000.0,0.0,0.0],["II.2.3-118","[B4.6] Lắp đặt hộp gỗ chờ sàn kích thước 150x150mmm","Cái",1.0,156000.0,0.0,0.0],["II.3.1-119","[B4.7] Bê tông cột B45 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao cột","m3",1021.0092808313985,2427200.0,1792.0544500000003,0.0],["II.3.1-120","[B4.7] Bê tông cột B40 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao cột","m3",1021.0092808313985,2272800.0,1154.6512000000007,288.66280000000006],["II.3.1-121","[B4.7] Bê tông cột B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao cột","m3",903.9019250484488,2241800.0,0.0,288.6628000000001],["II.3.1-122","[B4.7] Bê tông tường, vách thang máy B45 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao tường, vách","m3",536.1665437527954,2427200.0,857.9954300000006,0.0],["II.3.1-123","[B4.7] Bê tông tường, vách thang máy B40 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao tường, vách","m3",389.54572127691307,2272800.0,600.9924000000008,150.2480999999999],["II.3.1-124","[B4.7] Bê tông tường, vách thang máy B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao tường, vách","m3",238.47345604702176,2241800.0,0.0,150.24810000000008],["II.3.1-125","[B4.7] Bê tông xà dầm, sàn phẳng B35 đá 1x2, đổ bằng máy bơm bê tông tự hành. Đơn giá không đổi theo chiều cao dầm, sàn","m3",8307.00705080819,2201700.0,5699.307037000036,1327.775234800013],["II.3.1-126","[B4.7] Phụ gia đông kết nhanh R7. Khối lượng thanh toán theo các cấu kiện được xác nhận của bên A. Không bao gồm R7 cho việc đẩy nhanh tiến độ của ","m3",1.0,69300.0,0.0,0.0],["II.3.1-127","[B4.7] Sản xuất lắp dựng cốt thép cột vuông, chữ nhật. Đơn giá không đổi theo chiều cao lắp dựng","Tấn",191.72841558896866,24600500.0,1165.5556056081205,167.18555747047344],["II.3.1-128","[B4.7] Sản xuất lắp dựng cốt thép vách, tường thang máy. Đơn giá không đổi theo chiều cao lắp dựng","Tấn",963.1828040215664,24600500.0,458.8341641595937,74.4805198425762],["II.3.1-129","[B4.7] Sản xuất lắp dựng cốt thép dầm, sàn phẳng. Đơn giá không đổi theo chiều cao lắp dựng","Tấn",1466.969574276572,24600500.0,1453.233376320298,299.6106068111076],["II.3.1-130","[B4.7] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao <=4m","100m2",177.86330556679502,25500000.0,149.59746280000041,36.28581360000081],["II.3.1-131","[B4.7] SXLD, tháo dỡ ván khuôn cột vuông, chữ nhật dạng thẳng, chiều cao 4m<h<=8m","100m2",19.76258950742167,28900000.0,19.948599999999995,0.0],["II.3.1-132","[B4.7] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao <=4m","100m2",127.53490739945062,25500000.0,84.3726060000001,20.45740000000012],["II.3.1-133","[B4.7] SXLD, tháo dỡ ván tường, vách thang máy, chiều cao 4m<h<=8m","100m2",14.170545266605624,28900000.0,13.762581,0.0],["II.3.1-134","[B4.7] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao <=4m","100m2",564.3695910878723,27800000.0,314.44980520000047,84.18143939999851],["II.3.1-135","[B4.7] SXLD, tháo dỡ ván khuôn xà dầm, giằng phẳng, sàn phẳng, chiều cao 4m<h<=8m","100m2",62.70773234309693,38700000.0,27.472523000000045,0.0],["II.3.1-136","[B4.7] SXLD, tháo dỡ ván khuôn cho cầu thang thường, chiều cao <=4m","100m2",55.94743641583901,41400000.0,14.840576499999996,2.702481999999991],["II.3.1-137","[B4.7] SXLD, tháo dỡ ván khuôn cho cầu thang thường, chiều cao 4m<h<8m","100m2",0.0,49680000.0,0.0,0.0],["II.3.1-138","[B4.7] SXLD, tháo dỡ ván khuôn cho cầu thang thường, chiều cao 8m<h<12m","100m2",0.0,58622400.0,0.0,0.0],["II.3.1-139","[B4.7] Sản xuất lắp dựng cốt thép cầu thang bộ. Bao gồm tất cả các cấu kiện cầu thang. Đơn giá không đổi theo chiều cao lắp dựng","Tấn",106.61665935115329,25707600.0,26.137047365208932,4.3349416650014945],["II.3.1-140","[B4.7] Bê tông cầu thang thường B20 đá 1x2. Đơn giá không đổi theo chiều cao","m3",647.9732986468639,2279000.0,181.2255679999999,29.81492999999989],["II.3.1-141","[B4.7] Bê tông cầu thang thường B30 đá 1x2. Đơn giá không đổi theo chiều cao","m3",0.0,2201700.0,0.0,0.0],["II.3.1-142","[B4.7] SXLD, tháo dỡ ván khuôn ram dốc","100m2",3.8721498663032143,41400000.0,0.0,0.0],["II.3.1-143","[B4.7] Sản xuất lắp dựng cốt thép ram dốc","tấn",4.519044942766788,25707600.0,0.0,0.0],["II.3.1-144","[B4.7] Bê tông ram dốc B30 đá 1x2","m3",78.44979941648745,2201700.0,0.0,0.0],["II.3.1-145","[B4.7] Bê tông Sê nô, mương nước, tường đỉnh mái. Bê tông B30 đá 1x2","m3",23.161,2664400.0,0.0,0.0],["II.3.1-146","[B4.7] Sản xuất lắp dựng cốt thép sê nô, mương nước, tường đỉnh mái","tấn",1.235,25707600.0,0.0,0.0],["II.3.1-147","[B4.7] SXLD, tháo dỡ ván khuôn gỗ cho sê nô, mương nươc, tường đỉnh mái","100m2",1.378,41400000.0,0.0,0.0],["II.3.2-148","[B4.7] Bê tông lanh tô, bổ trụ thường đá B20 đá 1x2","m3",294.9474719547672,2298700.0,105.4329319999996,121.47962950000112],["II.3.2-149","[B4.7] Bê tông lanh tô, bổ trụ dạng vòm, giật cấp đá B20 đá 1x2","m3",15.694565594045711,2492800.0,0.0,0.0],["II.3.2-150","[B4.7] Sản xuất lắp dựng cốt thép lanh tô, bổ trụ thường, giằng tường, thép râu câu tường","Tấn",53.47090521760975,26348900.0,8.803784140659541,11.469123256486224],["II.3.2-151","[B4.7] Sản xuất lắp dựng cốt thép lanh tô, bổ trụ dạng vòm, giật cấp","Tấn",2.393206367377329,28895900.0,0.0,0.0],["II.3.2-152","[B4.7] SXLD, tháo dỡ ván khuôn cho lanh tô, bổ trụ thường","100m2",57.208432893072384,30000000.0,16.393207999999962,18.557071999999838],["II.3.2-153","[B4.7] SXLD, tháo dỡ ván khuôn cho lanh tô, bổ trụ dạng vòm, giật cấp","100m2",2.4108860070696165,45000000.0,0.0,0.0],["II.3.2-154","[B4.7] SXLD, tháo dỡ ván khuôn cho gờ chân tường, gở cửa đi, bậu cửa sổ","100m2",72.9086969653087,30000000.0,9.312234000000002,10.821782999999998],["II.3.2-155","[B4.7] Bê tông gờ chân tường, gở cửa đi, bậu cửa sổ đá B7,5 đá 1x2","m3",507.38631453031513,2138900.0,59.761889999999994,69.52600500000003],["II.3.3-156","[B4.7] Khoan cấy D8mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,19100.0,0.0,0.0],["II.3.3-157","[B4.7] Khoan cấy D10mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,22000.0,0.0,0.0],["II.3.3-158","[B4.7] Khoan cấy D12mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,29700.0,0.0,0.0],["II.3.3-159","[B4.7] Khoan cấy D14mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,42200.0,0.0,0.0],["II.3.3-160","[B4.7] Khoan cấy D16mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,58200.0,0.0,0.0],["II.3.3-161","[B4.7] Khoan cấy D18mm sâu 10D, bằng hóa chất Sikadual 731 hoặc tương đương ( Không bao gồm thép)","Lỗ",1.0,70000.0,0.0,0.0],["II.3.3-162","[B4.7] Khoan cấy D8mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,27300.0,0.0,0.0],["II.3.3-163","[B4.7] Khoan cấy D10mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,30500.0,0.0,2300.0],["II.3.3-164","[B4.7] Khoan cấy D12mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,40300.0,0.0,0.0],["II.3.3-165","[B4.7] Khoan cấy D14mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,56600.0,0.0,28.0],["II.3.3-166","[B4.7] Khoan cấy D16mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,77400.0,0.0,72.0],["II.3.3-167","[B4.7] Khoan cấy D18mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,97600.0,0.0,300.0],["II.3.3-168","[B4.7] Khoan cấy D20mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,148400.0,0.0,12.0],["II.3.3-169","[B4.7] Khoan cấy D22mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,189000.0,0.0,0.0],["II.3.3-170","[B4.7] Khoan cấy D25mm sâu 10D, bằng hóa chất hitil hoặc tương đương (Không bao gồm thép)","Lỗ",1.0,247400.0,0.0,0.0],["II.3.3-171","[B4.7] Chống thấm mạch ngừng bê tông bằng tấm Sika Waterbar V20 hoặc tương đương","m",738.8534171282488,234700.0,349.48,0.0],["II.3.3-172","[B4.7] Láng nền sàn phẳng không đánh màu dày 3-5 cm M100 (bảo vệ lớp chống thấm) hoặc bê tông đá mi M100","m2",559.6450155520995,128600.0,0.0,0.0],["II.3.3-173","[B4.7] Cung cấp và thi công lắp đặt ống chờ Upvc D90 xuyên sàn. Chiều dài ống <=500mm. Bao gồm đầu bịt, đầu nối và phụ kiện","hệ",1.0,322000.0,0.0,0.0],["II.3.3-174","[B4.7] Cung cấp và thi công lắp đặt ống chờ Upvc D90 xuyên sàn. Chiều dài ống <=1000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,481000.0,0.0,0.0],["II.3.3-175","[B4.7] Cung cấp và thi công lắp đặt ống chờ Upvc D90 xuyên sàn. Chiều dài ống <=2000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,648000.0,0.0,0.0],["II.3.3-176","[B4.7] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống <=500mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,279000.0,0.0,0.0],["II.3.3-177","[B4.7] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống <=1000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,363000.0,0.0,0.0],["II.3.3-178","[B4.7] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống <=2000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,446000.0,0.0,0.0],["II.3.3-179","[B4.7] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống <=3000mm. Bao gồm đầu bịt và đầu nối theo bản vẽ thi công","hệ",1.0,529000.0,0.0,0.0],["II.3.3-180","[B4.7] Cung cấp và thi công lắp đặt ống chờ Upvc D60 ban công (1 ống ). Chiều dài ống từ >3000mm đến <= 5000mm. Bao gồm đầu bịt và đầu nối theo bản","hệ",1.0,612000.0,0.0,0.0],["II.3.3-181","[B4.7] Cung cấp và thi công lắp đặt ống chờ Upvc D60 xuyên sàn (- Chiều dài ống D60 320mm + 1 đầu bịt upvc D60 + 1 đầu nối upvc D60)","hệ",1.0,279000.0,0.0,0.0],["II.3.3-182","[B4.7] Lắp đặt hộp gỗ chờ sàn kích thước 150x150mmm","Cái",1.0,156000.0,0.0,0.0],["A-183","San phẳng mặt bằng,đầm chặt nền đất đúng cao độ thiết kế trước khi đổ bê tông lót (Bao gồm đào đắp bằng thủ công các vị trí sàn đào máy chên","m2",30.15,98800.0,1.2100000000000002,0.0],["A-184","Bê tông lót B7,5 đá 1x2","m3",3.015,2138900.0,0.0,0.0],["A-185","Bê tông hố ga. Bê tông B15 đá 1x2","m3",22.775,2664400.0,0.7980000000000002,0.0],["A-186","Sản xuất lắp dựng cốt thép hố ga","Tấn",0.977,26348900.0,0.07031635513537429,0.0],["A-187","SXLD, tháo dỡ ván khuôn cho hố ga","100m2",1.7,30000000.0,0.05879999999999999,0.0],["B-188","San phẳng mặt bằng,đầm chặt nền đất đúng cao độ thiết kế (Bao gồm đào đắp bằng thủ công các vị trí sàn đào máy chênh lệch cao độ trong phạm ","m2",1089.693,98800.0,41.349999999999994,0.0],["B-189","Cung cấp và thi công đá 1x2","m3",517.603,1091200.0,18.076902875481238,0.0],["B-190","Thi công đắp cát thủ công tại vị trí hệ tầng lọc. Chỉ bao gồm nhân công. Cát đơn vị khác vận chuyển đến","m3",286.045,110600.0,0.0,0.0],["B-191","Cung cấp và thi công lắp đặt Ống HDPE D200, PN8, Đục lỗ D4, bước 5cm","md",1362.117,1340000.0,0.0,0.0],["B-192","Cung cấp đầu bịt ống bằng vải địa kỹ thuật cho vị trí đầu tuyến (không liên kết với hố ha)","Cái",18.0,80000.0,0.0,0.0],["III.2-193","San phẳng mặt bằng,đầm chặt nền đất đúng cao độ thiết kế trước khi đổ bê tông lót (Bao gồm đào đắp bằng thủ công các vị trí sàn đào máy chên","m2",289.0,98800.0,0.0,0.0],["III.2-194","Trải nilong lót","m2",2.89,17600.0,0.0,0.0],["III.2-195","SXLD, tháo dỡ ván khuôn gỗ cho đường dẫn lỗ khoan neo","m2",6.502,298000.0,451.68,0.0],["III.2-196","Sản xuất lắp dựng cốt thép đường dẫn khoan neo","Tấn",4.692,24600500.0,2.0077067151819534,0.0],["III.2-197","Bê tông đường dẫn lỗ khoan neo, Bê tông B12,5 đá 1x2","m3",260.1,2138900.0,120.44800000000001,0.0],["II.2-198","[B4.6] Xây tường dày <=100 mm bằng gạch ống 8x8x18, vữa xi măng Mác 75","m3",1513.76407185195,5255000.0,0.0,0.0],["II.2-199","[B4.6] Xây tường dày <=200 mm bằng gạch ống 8x8x18 câu gạch đặc không lỗ , vữa xi măng Mác 75. Bao gồm chèn vữa kín khoảng hở giữa hai hàng gạch (n","m3",4572.3530433720225,4473888.888888889,0.0,0.0],["II.2-200","[B4.6] Xây tường dày <=200 mm bằng gạch đặc không lỗ , vữa xi măng Mác 75. Bao gồm chèn vữa kín khoảng hở giữa hai hàng gạch (nếu có)","m3",4018.9190267793524,6536111.111111111,0.0,0.0],["II.2-201","[B4.6] Xây tường đặc bằng gạch ống 8x8x18 câu gạch đặc không lỗ dày 300mm, vữa M75. Bao gồm chèn vữa kín khoảng hở giữa hai hàng gạch (nếu có)","m3",274.84565682288917,7205700.0,0.0,0.0],["II.2-202","[B4.6] Xây kết cấu phức tạp bằng gạch đặc không lỗ 4x8x18, vữa xi măng Mác 75 (bậc cấp, bậc cầu thang, cạnh cửa, hộp gen…)","m3",858.9522666609879,7205700.0,0.0,0.0],["II.2-203","[B4.6] Trát tường trong, chiều dày trát 1,5cm, vữa xi măng Mác 75 (bao gồm trát cạnh)","m2",102035.88528486704,253200.0,0.0,0.0],["II.2-204","[B4.6] Trát tường trong, chiều dày trát 1cm, vữa xi măng Mác 75 (bao gồm trát cạnh, vị trí tại tường ốp gạch WC, trát lót trước khi bàn giao cho th","m2",3460.4604065847484,243600.0,0.0,0.0],["II.2-205","[B4.6] Trát tường ngoài, chiều dày trát 2cm, vữa xi măng Mác 75 (bao gồm trát cạnh)","m2",12248.104136043617,361200.0,0.0,0.0],["II.2-206","[B4.6] Trát cấu kiện bê tông trần, dầm, cột, tường ... chiều dày trát 1,5cm, vữa xi măng Mác 75 (bao gồm trát cạnh)","m2",3460.4604065847484,251800.0,0.0,0.0],["II.2-207","[B4.6] Trát cấu kiện bê tông trần, dầm, cột, tường ... chiều dày trát 2cm, vữa xi măng Mác 75 (bao gồm trát cạnh)","m2",46031.456204774164,370900.0,0.0,0.0],["II.2-208","[B4.6] Khoan cấy sắt râu D6 (lỗ D10) bằng sika dur 731 hoặc tương đương ( Không bao gồm thép)","lỗ",61541.99842409015,17800.0,0.0,0.0],["II.2-209","[B4.6] Khoan cấy sắt râu D14 (lỗ D18) bằng sika dur 731 hoặc tương đương ( Không bao gồm thép)","lỗ",13540.568136806018,45000.0,0.0,0.0],["II.2-210","[B4.6] Đóng lưới thép chống nứt trước khi tô (chiều rộng lưới ≤ 300mm)","m",99851.94226121774,17700.0,0.0,0.0],["II.3-211","[B4.7] Xây tường dày <=100 mm bằng gạch ống 8x8x18, vữa xi măng Mác 75","m3",1510.1338490755372,5255000.0,366.48752799999977,535.3748560000022],["II.3-212","[B4.7] Xây tường dày <=200 mm bằng gạch ống 8x8x18 câu gạch đặc không lỗ , vữa xi măng Mác 75. Bao gồm chèn vữa kín khoảng hở giữa hai hàng gạch (n","m3",4561.387886734673,4473888.888888889,872.7215040000029,889.2592829999991],["II.3-213","[B4.7] Xây tường dày <=200 mm bằng gạch đặc không lỗ , vữa xi măng Mác 75. Bao gồm chèn vữa kín khoảng hở giữa hai hàng gạch (nếu có)","m3",4009.2810840782,6536111.111111111,388.7668320000001,791.5749670000032],["II.3-214","[B4.7] Xây tường đặc bằng gạch ống 8x8x18 câu gạch đặc không lỗ dày 300mm, vữa M75. Bao gồm chèn vữa kín khoảng hở giữa hai hàng gạch (nếu có)","m3",274.18653762330615,7205700.0,0.0,0.0],["II.3-215","[B4.7] Xây kết cấu phức tạp bằng gạch đặc không lỗ 4x8x18, vữa xi măng Mác 75 (bậc cấp, bậc cầu thang, cạnh cửa, hộp gen…)","m3",856.8923762591309,7205700.0,0.0,0.0],["II.3-216","[B4.7] Trát tường trong, chiều dày trát 1,5cm, vữa xi măng Mác 75 (bao gồm trát cạnh)","m2",101791.18863651853,253200.0,10820.30925000003,6572.62005000001],["II.3-217","[B4.7] Trát tường trong, chiều dày trát 1cm, vữa xi măng Mác 75 (bao gồm trát cạnh, vị trí tại tường ốp gạch WC, trát lót trước khi bàn giao cho th","m2",3452.161727537961,243600.0,3331.0357499999977,1973.4390499999986],["II.3-218","[B4.7] Trát tường ngoài, chiều dày trát 2cm, vữa xi măng Mác 75 (bao gồm trát cạnh)","m2",12218.731430329879,361200.0,3711.825499999991,1438.8125499999733],["II.3-219","[B4.7] Trát cấu kiện bê tông trần, dầm, cột, tường trong nhà ... chiều dày trát 1,5cm, vữa xi măng Mác 75 (bao gồm trát cạnh)","m2",3452.161727537961,251800.0,3445.526499999999,2083.9762999999975],["II.3-220","[B4.7] Trát cấu kiện bê tông trần, dầm, cột, tường ngoài nhà ... chiều dày trát 2cm, vữa xi măng Mác 75 (bao gồm trát cạnh)","m2",45921.066188355304,370900.0,887.5832500000001,267.79364999999984],["II.3-221","[B4.7] Khoan cấy sắt râu D6 (lỗ D10) bằng sika dur 731 hoặc tương đương ( Không bao gồm thép)","lỗ",61394.41190876761,17800.0,0.0,0.0],["II.3-222","[B4.7] Khoan cấy sắt râu D14 (lỗ D18) bằng sika dur 731 hoặc tương đương ( Không bao gồm thép)","lỗ",13508.095917541585,45000.0,0.0,0.0],["II.3-223","[B4.7] Đóng lưới thép chống nứt trước khi tô (chiều rộng lưới ≤ 300mm)","m",99612.48302063593,17700.0,0.0,0.0],["II.3-224","[B4.7] Công tác tạm, Thiết bị thi công, Biện pháp thi công","gói",1.0,65245004349.0,0.44855360848587483,0.09184784903084059],["1-225","[B4.7] Ống HDPE D225 PN8","m",28.0,977448.6249999999,28.0,0.0],["1-226","[B4.7] Ống HDPE D200 PN8 đục lỗ D4, bước 5cm","m",350.0,1062177.1599999995,350.0,0.0],["1-227","[B4.7] Ống HDPE D200 PN8","m",10.0,869967.1599999999,10.0,0.0],["1-228","[B4.7] Ống HDPE D160 PN8","m",36.0,524556.495,36.0,0.0],["1-229","[B4.7] Ống HDPE D110 PN8","m",4.0,301809.4575,4.0,0.0],["1-230","[B4.7] Ống HDPE D110 PN10","m",32.0,329518.275,32.0,0.0],["1-231","[B4.7] Ống HDPE D63 PN8","m",4.0,158532.81999999998,4.0,0.0],["1-232","[B4.7] Ống uPVC D315 PN6","m",4.0,1105900.0875,4.0,0.0],["1-233","[B4.7] Ống uPVC D220 PN6","m",4.0,603524.3625,4.0,0.0],["1-234","[B4.7] Ống uPVC D168 PN6","m",4.0,471790.35,4.0,0.0],["1-235","[B4.7] Phụ kiện","lô",1.0,196095236.95124996,1.0,0.0],["1-236","[B4.7] Vật tư phụ","lô",1.0,14286938.692162495,1.0,0.0],["2.1-237","[B4.6] ống inox ss304 DN150 L=700 có cánh + 2 mặt bích","Cái",3.0,8438346.149999999,1.7999999999999998,0.0],["2.1-238","[B4.6] ống inox ss304 DN65 L=700 có cánh + 2 mặt bích","Cái",1.0,3161160.3,1.0,0.0],["2.1-239","[B4.6] ống thép không gỉ DN125 L=800 có cánh","Cái",7.0,3785532.4499999997,7.0,0.0],["2.1-240","[B4.6] ống thép không gỉ DN125 L=300 có cánh","Cái",1.0,2293396.3499999996,1.0,0.0],["2.1-241","[B4.6] sleeve ống thép không gỉ DN150 L=800 có cánh + 2 mặt bích","Cái",8.0,8332203.75,8.0,0.0],["2.1-242","[B4.6] sleeve ống thép không gỉ DN200 L=800 có cánh + 2 mặt bích","Cái",2.0,11593151.25,2.0,0.0],["2.1-243","[B4.6] sleeve ống thép không gỉ DN250 L=800 có cánh","Cái",2.0,9436376.55,2.0,0.0],["2.1-244","[B4.6] sleeve ống thép không gỉ DN200 L=800 có cánh","Cái",4.0,6917848.8,4.0,0.0],["2.1-245","[B4.6] sleeve ống thép không gỉ DN100 L=800 có cánh","Cái",5.0,2882020.8,5.0,0.0],["2.1-246","[B4.6] ống Sleeve uPVC DN150 L=800 có cánh","Cái",3.0,1399332.0,0.0,0.0],["2.1-247","[B4.6] Vật tư phụ","lô",1.0,6965045.364374999,1.0,0.0],["2.2-248","[B4.7] ống inox ss304 DN150 L=700 có cánh + 2 mặt bích","Cái",3.0,8438346.149999999,3.0,0.0],["2.2-249","[B4.7] ống inox ss304 DN65 L=700 có cánh + 2 mặt bích","Cái",1.0,3161160.3,1.0,0.0],["2.2-250","[B4.7] ống thép không gỉ DN125 L=800 có cánh","Cái",6.0,3785532.4499999997,6.0,0.0],["2.2-251","[B4.7] ống thép không gỉ DN125 L=300 có cánh","Cái",1.0,2293396.3499999996,1.0,0.0],["2.2-252","[B4.7] sleeve ống thép không gỉ DN150 L=800 có cánh + 2 mặt bích","Cái",8.0,8332203.75,8.0,0.0],["2.2-253","[B4.7] sleeve ống thép không gỉ DN200 L=800 có cánh + 2 mặt bích","Cái",2.0,11593151.25,2.0,0.0],["2.2-254","[B4.7] sleeve ống thép không gỉ DN300 L=800 có cánh","Cái",10.0,11623455.0,10.0,0.0],["2.2-255","[B4.7] sleeve ống thép không gỉ DN150 L=800 có cánh","Cái",5.0,4877170.35,5.0,0.0],["2.2-256","[B4.7] sleeve ống thép không gỉ DN250 L=800 có cánh","Cái",2.0,9436376.55,2.0,0.0],["2.2-257","[B4.7] sleeve ống thép không gỉ DN200 L=800 có cánh","Cái",4.0,6917848.8,4.0,0.0],["2.2-258","[B4.7] sleeve ống thép không gỉ DN100 L=800 có cánh","Cái",5.0,2882020.8,5.0,0.0],["2.2-259","[B4.7] ống Sleeve uPVC DN150 L=800 có cánh","Cái",3.0,1399332.0,0.0,0.0],["2.2-260","[B4.7] Vật tư phụ","lô",1.0,11405602.963125,1.0,0.0],["2.2-261","[B4.7] CHI PHÍ PRELIM (Tạm tính theo PLHĐ đã ký)","gói",1.0,123794178.0,0.689526643084241,0.0],["VII-262","[B4.7] Thi công lắp đặt xốp sàn môi tầng 3-23 - Block 4.7 - xốp dày trung bình 300mm; EPS T16kg/m3 (kích thước: 1000x2000x300mm). Khối lượng tính t","m2",1324.144,810400.0,0.0,624.77925],["VII-263","[B4.7] Thi công lắp đặt xốp sàn môi tầng 3-23 - Block 4.6 - xốp dày trung bình 300mm; EPS T16kg/m3 (kích thước: 1000x2000x300mm). Khối lượng tính t","m2",879.4720000000003,810400.0,0.0,0.0],["1-264","[B4.6] Bê tông","m3",12.8,2932280.0,0.0,0.0],["1-265","[B4.6] Ván khuôn","m2",32.0,349700.0,0.0,0.0],["1-266","[B4.6] Thép","tấn",4.0,31980650.0,0.0,0.0],["1-267","[B4.6] Khoan cấy sắt râu D12 bằng keo hitil (Không bao gồm thép)","tấn",160.0,40300.0,0.0,0.0],["1-268","[B4.6] Chi phí nhiên liệu máy phát điện","lít",0.0,28730.0,0.0,0.0],["1-269","[B4.6] Thuê cẩu thùng phục vụ thi công (17 tấn)","tháng",16.0,143750000.0,4.0,1.0],["1-270","[B4.7] Bê tông","m3",12.8,2932280.0,0.0,0.0],["1-271","[B4.7] Ván khuôn","m2",32.0,349700.0,0.0,0.0],["1-272","[B4.7] Thép","tấn",4.0,31980650.0,0.0,0.0],["1-273","[B4.7] Khoan cấy sắt râu D12 bằng keo hitil (Không bao gồm thép)","lỗ",160.0,40300.0,0.0,0.0],["2-274","[B4.7] Khoan ống 1 mốc 25,2 tổng 6 mốc","m",149.10000000000002,1740000.0,0.0,0.0],["2-275","[B4.7] Ống bảo vệ D114","ống",24.850000000000005,2232000.0,0.0,0.0],["2-276","[B4.7] Lắp đặt và bơm vữa","m",149.10000000000002,504000.0,0.0,0.0],["2-277","[B4.7] Cung cấp ống inclinometer D70","m",147.0,744000.0,0.0,0.0],["2-278","[B4.7] Xây hộp bảo vệ","mốc",6.0,5520000.0,0.0,0.0],["2-279","[B4.7] Lắp mốc quan trắc chuyển vị","mốc",6.0,384000.0,0.0,0.0],["2-280","[B4.7] Chi phí vận chuyển","toàn bộ",1.0,25000000.0,0.0,0.0],["2-281","[B4.7] Quan trắc chuyển vị inclinometer","toàn bộ",2.0,13200000.0,0.0,0.0],["2-282","[B4.7] Lập báo cáo Quan trắc","toàn bộ",1.0,5737600.0,0.0,0.0],["2-283","[B4.7] Chi phí nhiên liệu máy phát điện","lít",0.0,28730.0,0.0,0.0],["2-284","[B4.7] Thuê cẩu thùng phục vụ thi công (17 tấn)","tháng",16.0,143750000.0,2.0,3.0]];
+const D9U=()=>D9.map(([c,n,u,hd,g,tr,ky])=>({c,n,u,hd,g,tr,ky,nt:true}));
+let dot=9,UP=D9U(),UPN='HSTT đợt 9 — HĐ 333A';const PAR={ta:32,bh:10,vat:8,ps:false};
+const BLK={all:{},'4.6':{},'4.7':{}};let blk='all';
+function calc(k){const L=k=='all'?UP:UP.filter(x=>x.n.startsWith('[B'+k+']'));return L.map(x=>{const lk=x.tr+x.ky;return {...x,lk,pc:x.hd?lk/x.hd*100:0,tt:x.ky*x.g}});}
+function money(k){const R=calc(k),ky=R.reduce((a,x)=>a+(!x.nt?0:PAR.ps&&x.pc>100?Math.max(0,x.hd-x.tr)*x.g:x.tt),0),lk=R.reduce((a,x)=>a+(PAR.ps?Math.min(x.lk,x.hd):x.lk)*x.g,0),ps=PAR.ps?R.reduce((a,x)=>a+Math.max(0,x.lk-x.hd)*x.g,0):0,vat=ky*PAR.vat/100;return {R,ky,lk,ps,vat,ta:(ky+vat)*PAR.ta/100,bh:(ky+vat)*PAR.bh/100}}
+const fm=x=>Math.round(x).toLocaleString('vi-VN');
+const flowOf=k=>{const m=money(k);return [['Dữ liệu khối lượng',k=='all'?'Block 4.6 + 4.7':'Block '+k,UPN],['Công việc theo HĐ','Sheet KLHT',m.R.length+' công việc'],['Có KL kỳ này','Đã nghiệm thu',m.R.filter(x=>x.ky>0).length+' công việc'],['Lũy kế đến kỳ này','Trước VAT',fm(m.lk)+' đ'],['Giá trị kỳ này','KL × đơn giá HĐ',fm(m.ky)+' đ'],['Đề nghị thanh toán','Gồm VAT, trừ TƯ '+PAR.ta+'%, giữ '+PAR.bh+'%',fm(m.ky+m.vat-m.ta-m.bh)+' đ']]};
+let FLOW=flowOf(blk);
+
+const NV=[
+ {c:'BV-01',ic:'📐',n:'Nhận & đọc bản vẽ shop',d:'BVHC thanh toán Block 4.6, 4.7',col:'#22d3ee',st:0,
+  s:[['H4','Nạp bản vẽ shop đã được TVGS duyệt cho đợt thanh toán'],['A1','Đọc layer, kích thước, tên cấu kiện, mặt cắt từ DWG'],['A1','Lập danh sách cấu kiện thi công trong kỳ theo tầng, trục'],['H3','Xác nhận phạm vi bản vẽ dùng cho đợt','ap']]},
+ {c:'BT-02',ic:'📏',n:'Đo bóc khối lượng',d:'Bê tông, cốt thép, ván khuôn, xây trát',col:'#34d399',st:1,
+  s:[['A2','Đo bóc bê tông theo kích thước cấu kiện, trừ phần giao nhau'],['A2','Tính cốt thép theo bảng thống kê thép trên bản vẽ'],['A2','Tính ván khuôn theo diện tích tiếp xúc'],['A3','Gán từng dòng vào mã BOQ hợp đồng'],['H4','Rà diễn giải công thức trong bảng tính toán']]},
+ {c:'DC-03',ic:'✅',n:'Đối chiếu nghiệm thu',d:'Chỉ tính KL đã có BBNT',col:'#a78bfa',st:2,
+  s:[['A4','Ghép khối lượng với biên bản nghiệm thu đã ký'],['A4','Loại khối lượng chưa nghiệm thu khỏi kỳ này'],['H2','TVGS xác nhận khối lượng hoàn thành','ap']]},
+ {c:'PS-04',ic:'⚠️',n:'Kiểm soát vượt HĐ',d:'Lũy kế so với KL hợp đồng',col:'#fb7185',st:3,
+  s:[['A5','Cộng lũy kế các đợt trước và kỳ này'],['A6','Cảnh báo hạng mục lũy kế > 100% KL hợp đồng'],['A10','Kiểm tra điều khoản phát sinh, tách sang hồ sơ VO'],['H3','Quyết định xử lý phần vượt','ap']]},
+ {c:'GT-05',ic:'🏷️',n:'Tính giá trị đợt',d:'KL × đơn giá HĐ, thu hồi TƯ, giữ BH',col:'#fbbf24',st:4,
+  s:[['A7','Áp đơn giá hợp đồng cho khối lượng kỳ này'],['A10','Thu hồi tạm ứng 32%, giữ lại 10% theo HĐ 333A'],['A7','Cộng thuế GTGT 8%, ra giá trị đề nghị'],['H3','Kiểm tra bảng giá trị đợt']]},
+ {c:'CL-06',ic:'📑',n:'Lập & trình claim',d:'Hồ sơ đề nghị thanh toán',col:'#f472b6',st:5,
+  s:[['A8','Lập bộ hồ sơ: bảng tính KL, bảng giá trị, BBNT, bản vẽ'],['A9','Xuất Excel theo mẫu bảng tính của bạn'],['H2','TVGS ký xác nhận bảng khối lượng','ap'],['H1','Chủ đầu tư phê duyệt giá trị thanh toán','ap']]}
+];
+NV.forEach(v=>{v.p=0;v.done=false});
+
+let LIVE=null,cur=2,busy=false,waitFn=null,msgs=37,doneSet=new Set();
+
+const now=()=>new Date().toLocaleTimeString('vi-VN',{hour12:false});
+function log(t,k=''){const d=document.createElement('div');d.innerHTML=`<time>[${now()}]</time><span class="${k}">${esc(t)}</span>`;$('#log').appendChild(d);$('#log').scrollTop=1e9;msgs++;$('#sMsg').textContent=msgs}
+
+function rel(){return new Set(NV[cur].s.map(x=>x[0]))}
+function node(x){return `<div class="nd" id="n-${x.id}"><div class="t"><div class="av">${x.ic}</div><div><b>${esc(x.n)}</b><small>${esc(x.p)}</small><span class="id">${x.c}</span></div></div><span class="s">Sẵn sàng</span></div>`}
+
+function renderNV(){
+ $('#nvList').innerHTML=NV.map((v,i)=>{const ag=new Set(v.s.filter(x=>x[0][0]=='A').map(x=>x[0])).size,ap=v.s.some(x=>x[2]);
+ return `<button class="nv" data-i="${i}" aria-pressed="${i==cur}"><span class="ic">${v.ic}</span><span><b>${esc(v.n)} ${v.done?'<span class="ok">✓</span>':''}</b><small>${v.c} – ${esc(v.d)}</small><span class="tags"><span class="tag">${v.s.length} bước</span><span class="tag">${ag} agent</span><span class="tag">1 hồ sơ</span>${ap?'<span class="tag ap">1 duyệt</span>':''}</span></span><span class="bar"><i style="width:${v.p}%;background:${v.col}"></i></span></button>`}).join('');
+ $('#sDone').textContent=doneSet.size+'/6';
+}
+function renderFlow(){FLOW=flowOf(blk);$('#sub').textContent=`HĐ 333A/2025 · SUNSET TOWN BLOCK 4.6, 4.7 · ĐỢT ${dot}`;$('#blk').innerHTML=Object.keys(BLK).map(k=>`<button data-b="${k}" aria-pressed="${k==blk}">${k=='all'?'Tất cả':'Block '+k}</button>`).join('');$('#flow').innerHTML=FLOW.map((f,i)=>`<div class="st ${i==NV[cur].st?'on':''}"><b>${f[0]}</b><small>${f[1]}</small><div class="v">${f[2]}</div></div>`).join('')}
+function renderSteps(state=[]){
+ const v=NV[cur];$('#curCode').textContent=v.c;
+ $('#steps').innerHTML=v.s.map((s,i)=>`<li class="${state[i]||(v.done?'done':'')}"><span class="n">${i+1}</span><div><b>${esc(byId[s[0]].n)}${s[2]?' · phê duyệt':''}</b><p>${esc(s[1])}</p></div></li>`).join('');
+}
+function renderBoard(){
+ $('#hum').innerHTML=HUM.map(node).join('');$('#ais').innerHTML=AIS.map(node).join('');
+ const r=rel();ALL.forEach(x=>{const e=$('#n-'+x.id);if(r.has(x.id))e.classList.add('rel');if(NV[cur].done&&r.has(x.id)){e.classList.add('done');e.querySelector('.s').textContent='Hoàn tất'}});
+ wires();
+}
+function setNode(id,cls,txt){const e=$('#n-'+id);e.classList.remove('run','wait','done');if(cls)e.classList.add(cls);e.querySelector('.s').textContent=txt;e.querySelector('.pend')?.remove()}
+
+const board=$('#board'),svg=$('#wires');
+function wires(){
+ const B=board.getBoundingClientRect(),lv=LIVE&&LIVE.steps,seq=lv?LIVE.steps.map(x=>x.who).filter(id=>byId[id]):NV[cur].s.map(x=>x[0]),wc=lv?'#22d3ee':NV[cur].col;let p='';
+ svg.setAttribute('viewBox',`0 0 ${B.width} ${B.height}`);
+ for(let i=1;i<seq.length;i++){
+  const a=$('#n-'+seq[i-1]).getBoundingClientRect(),b=$('#n-'+seq[i]).getBoundingClientRect();
+  if(seq[i-1]==seq[i])continue;
+  const x1=a.left+a.width/2-B.left,y1=a.top+a.height/2-B.top,x2=b.left+b.width/2-B.left,y2=b.top+b.height/2-B.top,my=(y1+y2)/2;
+  p+=`<path d="M${x1} ${y1}C${x1} ${my} ${x2} ${my} ${x2} ${y2}" fill="none" stroke="${wc}" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+ }
+ svg.innerHTML=p;
+}
+const ro=new ResizeObserver(wires);ro.observe(board);
+
+function select(i){if(busy)return;cur=i;renderNV();renderFlow();renderSteps();renderBoard();if(LIVE)renderLive(LIVE)}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function run(i){
+ cur=i;renderNV();renderFlow();renderBoard();
+ const v=NV[i],st=[];renderSteps(st);v.done=false;v.p=0;doneSet.delete(i);
+ log(`── BẮT ĐẦU ${v.c} · ${v.n}`,'a');
+ for(let k=0;k<v.s.length;k++){
+  const [who,txt,ap]=v.s[k],w=byId[who];
+  st[k]=ap?'wait':'run';renderSteps(st);
+  if(ap){
+   setNode(who,'wait','Chờ duyệt');
+   const pd=document.createElement('span');pd.className='pend';pd.textContent=`⏳ Chờ ${w.p} phê duyệt…`;$('#n-'+who).appendChild(pd);
+   log(`⚠ Chờ ${w.n} (${w.p}) phê duyệt`,'w');
+   $('#ok').disabled=$('#no').disabled=false;
+   const ok=await new Promise(r=>waitFn=r);
+   $('#ok').disabled=$('#no').disabled=true;waitFn=null;
+   if(!ok){log(`↺ ${w.p} trả lại — quay về bước ${k}`,'r');setNode(who,'','Sẵn sàng');st[k]='';st[k-1]='run';k-=2;await sleep(400);continue}
+   log(`✓ ${w.p} đã phê duyệt`,'g');
+  }else{
+   setNode(who,'run','Đang xử lý');log(`→ ${w.n}: ${txt}`);await sleep(900);
+  }
+  setNode(who,'done','Hoàn tất');st[k]='done';v.p=Math.round((k+1)/v.s.length*100);renderSteps(st);renderNV();
+ }
+ v.done=true;doneSet.add(i);renderNV();log(`── KẾT QUẢ ${v.c}: hoàn tất ${v.s.length}/${v.s.length} bước`,'g');
+}
+
+$('#nvList').addEventListener('click',e=>{const b=e.target.closest('.nv');if(b)select(+b.dataset.i)});
+$('#run').onclick=async()=>{if(busy)return;busy=true;$('#run').disabled=$('#all').disabled=true;await run(cur);busy=false;$('#run').disabled=$('#all').disabled=false};
+$('#all').onclick=async()=>{if(busy)return;busy=true;$('#run').disabled=$('#all').disabled=true;for(let i=0;i<NV.length;i++)if(!NV[i].done)await run(i);busy=false;$('#run').disabled=$('#all').disabled=false;log('■ Hoàn tất toàn bộ 6/6 nghiệp vụ','g')};
+$('#ok').onclick=()=>waitFn&&waitFn(true);$('#no').onclick=()=>waitFn&&waitFn(false);
+$('#reset').onclick=()=>{if(busy)return;NV.forEach(v=>{v.p=0;v.done=false});doneSet.clear();$('#log').innerHTML='';log('Hệ thống sẵn sàng · 10 agent trực tuyến','a');select(cur)};
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x==b));
+ document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('show',p.id==b.dataset.p));
+ if(b.dataset.p=='so-do')wires();
+});
+
+$('#qtBody').innerHTML=NV.flatMap(v=>v.s.map((s,i)=>`<tr><td class="mono">${i?'':v.c}</td><td>${i?'':esc(v.n)}</td><td>${i+1}</td><td>${esc(byId[s[0]].n)}</td><td>${esc(s[1])}${s[2]?' <span class="chip w">duyệt</span>':''}</td></tr>`)).join('');
+
+function renderReg(){const m=money(blk);
+ $('#nlBody').innerHTML=m.R.map(x=>{const fl=x.pc>100.05?'<span class="chip r">vượt HĐ</span>':!x.nt&&x.ky>0?'<span class="chip w">chưa NT</span>':x.ky>0?'<span class="chip g">đạt</span>':'<span class="chip">—</span>';const f2=v=>v.toLocaleString('vi-VN',{maximumFractionDigits:2});
+ return `<tr><td class="mono">${esc(x.c)}</td><td>${esc(x.n)}</td><td>${esc(x.u)}</td><td class="num">${f2(x.hd)}</td><td class="num">${f2(x.tr)}</td><td class="num">${f2(x.ky)}</td><td class="num">${f2(x.lk)}</td><td class="num">${x.pc.toFixed(1)}%</td><td class="num">${fm(x.g)}</td><td class="num">${fm(x.tt)}</td><td>${fl}</td></tr>`}).join('');
+ const rows=[['Giá trị khối lượng kỳ này'+(PAR.ps?' (trong HĐ)':''),m.ky],['Thuế GTGT '+PAR.vat+'%',m.vat],['Thu hồi tạm ứng '+PAR.ta+'% (trên giá trị gồm VAT)',-m.ta],['Giữ lại '+PAR.bh+'% (trên giá trị gồm VAT)',-m.bh],['Giá trị đề nghị thanh toán đợt '+blk,m.ky+m.vat-m.ta-m.bh],['Lũy kế giá trị đến đợt này',m.lk],...(PAR.ps?[['Phần vượt HĐ tách sang phát sinh',m.ps]]:[])];
+ $('#sumBody').innerHTML=rows.map((r,i)=>`<tr${i==4?' style="font-weight:700;color:var(--cy)"':''}><td>${r[0]}</td><td class="num">${fm(r[1])} đ</td></tr>`).join('')}
+const nz=v=>String(v??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
+const num=v=>{if(typeof v=='number')return v;let t=String(v??'').replace(/\s/g,'');if(!t)return 0;if(t.includes(',')&&t.includes('.'))t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');else if(t.includes(','))t=t.replace(',','.');return parseFloat(t)||0};
+const COLS=[['tr',h=>/luy ke truoc|ky truoc|da thanh toan/.test(h)],['ky',h=>/ky nay|dot nay/.test(h)],['g',h=>/don gia/.test(h)],['hd',h=>/hop dong|kl hd|khoi luong hd/.test(h)],['nt',h=>/nghiem thu/.test(h)],['u',h=>/dvt|don vi/.test(h)],['c',h=>/^ma|ma boq|ma hieu/.test(h)],['n',h=>/cong viec|noi dung|ten|hang muc/.test(h)]];
+function parse(rows){let hi=-1,map={};
+ for(let i=0;i<Math.min(rows.length,30)&&hi<0;i++){const m={};rows[i].forEach((v,j)=>{const h=nz(v);if(!h)return;const k=COLS.find(([k,f])=>!(k in m)&&f(h));if(k)m[k[0]]=j});if('c' in m&&'g' in m&&('ky' in m||'hd' in m)){hi=i;map=m}}
+ if(hi<0)throw new Error('Không tìm thấy dòng tiêu đề có các cột Mã BOQ, Đơn giá và Kỳ này / KL hợp đồng.');
+ const out=[];for(const r of rows.slice(hi+1)){const c=String(r[map.c]??'').trim();if(!c)continue;const g=num(r[map.g]);if(!g&&!num(r[map.hd]))continue;const ntv=nz(r[map.nt]);
+  out.push({c,n:String(r[map.n]??''),u:String(r[map.u]??''),hd:num(r[map.hd]),g,tr:num(r[map.tr]),ky:num(r[map.ky]),nt:!('nt' in map)||/^(co|x|yes|y|1|da|dat|ok)/.test(ntv)})}
+ if(!out.length)throw new Error('File có tiêu đề nhưng không có dòng dữ liệu nào.');return out}
+function parseKLHT(rows){let hi=-1;for(let i=0;i<40&&hi<0;i++)if((rows[i]||[]).some(v=>nz(v)=='ten cong viec'))hi=i;
+ if(hi<0)throw new Error('Sheet KLHT không có cột "Tên công việc".');
+ const h0=rows[hi].map(nz),h1=(rows[hi+1]||[]).map(nz),cN=h0.indexOf('ten cong viec'),cU=h0.findIndex(v=>/^don vi/.test(v)),cT=cN-1;
+ const cHD=h1.findIndex((v,j)=>j>cU&&/^khoi luong/.test(v)),cG=h1.findIndex((v,j)=>j>cU&&v=='don gia'),cTR=h1.indexOf('luy ke den giai doan truoc'),cKY=h1.indexOf('giai doan nay');
+ if([cU,cHD,cG,cTR,cKY].some(x=>x<0))throw new Error('Không nhận ra đủ cột KL hợp đồng / Đơn giá / Lũy kế trước / Giai đoạn này trong sheet KLHT.');
+ const out=[];let sec='',blk='',n=0;
+ for(const r of rows.slice(hi+2)){const tt=r[cT],nm=String(r[cN]??'').replace(/\s+/g,' ').trim(),u=String(r[cU]??'').trim();
+  if(tt!==''&&tt!=null&&!u){sec=String(tt).trim();if(/4\.6/.test(nm))blk='4.6';else if(/4\.7/.test(nm))blk='4.7';else if(/^(I|II|III|IV|V|VI|VII|\*)$/.test(sec))blk='';continue}
+  if(!u||!nm)continue;const g=num(r[cG]);if(!g)continue;n++;
+  out.push({c:sec+'-'+String(n).padStart(3,'0'),n:(blk?'[B'+blk+'] ':'')+nm,u,hd:num(r[cHD]),g,tr:num(r[cTR]),ky:num(r[cKY]),nt:true})}
+ if(!out.length)throw new Error('Sheet KLHT không có dòng công việc nào có đơn giá.');return out}
+async function readBook(f){if(!window.XLSX)throw new Error('Không tải được thư viện đọc Excel (cần mạng).');const buf=await f.arrayBuffer();
+ const names=XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames;const k=names.find(n=>nz(n)=='klht');
+ const wb=XLSX.read(buf,{type:'array',sheets:k||names[0]});const rows=XLSX.utils.sheet_to_json(wb.Sheets[k||names[0]],{header:1,raw:true,defval:''});
+ return {rows:k?parseKLHT(rows):parse(rows),sheet:k||names[0]}}
+function save(){try{localStorage.setItem('claimUP9',JSON.stringify({UP,UPN,PAR}))}catch(e){}}
+function refresh(){renderFlow();renderReg()}
+$('#upFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const msg=$('#upMsg');msg.className='';msg.textContent='Đang đọc '+f.name+'…';
+ try{if(!window.XLSX)throw new Error('Không tải được thư viện đọc Excel (cần mạng).');const bk=await readBook(f);UP=bk.rows;UPN=f.name;save();refresh();
+  const m=money(blk);msg.innerHTML=`<b>Đã nạp ${UP.length} hạng mục</b> từ ${esc(f.name)} (sheet “${esc(bk.sheet)}”). Vượt HĐ: ${m.R.filter(x=>x.pc>100.05).length} · Chưa NT: ${m.R.filter(x=>!x.nt&&x.ky>0).length}.`;
+  log(`Nạp file ${f.name}: ${UP.length} hạng mục BOQ`,'g')}
+ catch(err){msg.className='err';msg.textContent='Lỗi: '+err.message;log('Lỗi đọc file: '+err.message,'r')}
+ e.target.value=''});
+for(const [id,k] of [['pTa','ta'],['pBh','bh'],['pVat','vat']])$('#'+id).addEventListener('input',e=>{PAR[k]=num(e.target.value);save();refresh()});
+$('#pPs').addEventListener('change',e=>{PAR.ps=e.target.checked;save();refresh()});
+$('#upClear').onclick=()=>{UP=D9U();UPN='HSTT đợt 9 — HĐ 333A';Object.assign(PAR,{ta:32,bh:10,vat:8,ps:false});$('#pTa').value=32;$('#pBh').value=10;$('#pVat').value=8;$('#pPs').checked=false;save();$('#upMsg').className='';$('#upMsg').innerHTML='<b>Đang dùng dữ liệu HSTT đợt 9</b> (284 công việc, sheet KLHT).';refresh()};
+try{const sv=JSON.parse(localStorage.getItem('claimUP9')||'null');if(sv){Object.assign(PAR,sv.PAR||{});if(sv.UP){UP=sv.UP;UPN=sv.UPN;$('#upMsg').innerHTML=`<b>Đang dùng ${UP.length} hạng mục</b> từ ${esc(UPN)} (đã lưu lần trước).`}$('#pTa').value=PAR.ta;$('#pBh').value=PAR.bh;$('#pVat').value=PAR.vat;$('#pPs').checked=PAR.ps!==false;renderFlow()}}catch(e){}
+renderReg();
+$('#blk').addEventListener('click',e=>{const x=e.target.closest('button');if(!x||busy)return;blk=x.dataset.b;renderFlow();renderReg();log(`Lọc: ${blk=='all'?'Tất cả':'Block '+blk}`,'a')});
+
+const DOCS=[['🧾','HỒ SƠ THANH TOÁN ĐỢT 9','GTTT, KLHT, THKL, DBKL-KC/HT/THÉP Block 4.6, 4.7'],['📗','BBNT HTGD đợt 9','Biên bản nghiệm thu hoàn thành giai đoạn'],['📐','BVHC thanh toán Block 4.6','Thép dầm sàn hầm B1–B2, cột vách B3–T2, tường vây'],['📐','BVHC thanh toán Block 4.7','Thép dầm sàn T19–22, cột vách T15–23, cầu thang, tường xây, trát'],['📊','Theo dõi Claim 333A.Central','Phạm vi đã claim theo từng đợt, Block 4.6 / 4.7'],['🧪','Hồ sơ chất lượng','Block 4.6, 4.7, hoàn thiện B4.7, vật liệu thép, xốp EPS, keo khoan cấy'],['📏','Đối chiếu bổ trụ T2 B4.7','Bản vẽ 30 so với DBKL-HT 4.7: 92/94 khớp'],['📜','Hợp đồng 333A/2025/HĐ/PCC-CENTRAL','Tạm ứng 32%, giữ lại 10%, VAT 8%']];
+$('#docs').innerHTML=DOCS.map(d=>`<div class="card"><div style="font-size:22px">${d[0]}</div><b>${d[1]}</b><div class="note" style="margin:4px 0 0">${d[2]}</div></div>`).join('');
+
+setInterval(()=>$('#clock').textContent=now(),1000);
+log('Hệ thống sẵn sàng · 10 agent trực tuyến','a');log('Nạp HSTT đợt 9 · HĐ 333A · '+UP.length+' công việc','g');
+/* ===== Nhập dữ liệu ===== */
+const SL=[['bv','📐','Bản vẽ shop',1,'DWG / DXF / PDF'],['boq','📘','BOQ hợp đồng',1,'Excel khối lượng, đơn giá HĐ'],['nt','✅','Biên bản nghiệm thu',1,'BBNT trong kỳ'],['lk','➕','Lũy kế đợt trước',0,'Bắt buộc từ đợt 2'],['mau','📄','Mẫu bảng tính',1,'Mẫu Excel của bạn'],['kl','📏','Khối lượng đã bóc',0,'Nếu đã có sẵn'],['khac','🗂️','Khác',0,'RFI, thay đổi thiết kế…']];
+const SN=Object.fromEntries(SL.map(x=>[x[0],x[2]]));
+let FILES=[],DIR='';
+const F={};
+function cls(name){const n=nz(name),ext=(n.match(/\.(\w+)$/)||[])[1]||'';
+ if(/^(dwg|dxf|rvt)$/.test(ext))return 'bv';
+ if(/bbnt|nghiem ?thu/.test(n))return 'nt';
+ if(/luy ?ke|dot truoc|da thanh toan/.test(n))return 'lk';
+ if(/mau|template|form/.test(n))return 'mau';
+ if(/boq|hop dong|tien luong|don gia|(^|[^a-z])hd([^a-z]|$)/.test(n)&&/xls|csv/.test(ext))return 'boq';
+ if(/khoi luong|(^|[^a-z])kl([^a-z]|$)|boc tach/.test(n)&&/xls|csv/.test(ext))return 'kl';
+ if(ext=='pdf'&&/ban ?ve|shop|kc|kt|mb|mat ?bang|mat ?cat/.test(n))return 'bv';
+ return 'khac'}
+function addFiles(list){for(const f of list){if(/^\.|thumbs\.db/i.test(f.name))continue;const rp=f.webkitRelativePath||f.name;if(!DIR&&rp.includes('/'))DIR=rp.split('/')[0];if(FILES.some(x=>x.rp==rp&&x.f.size==f.size))continue;FILES.push({f,rp,k:cls(f.name)})}renderSlots();saveF()}
+const kb=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+function need(k){return k=='lk'?(+F.dot||1)>1:SL.find(x=>x[0]==k)[3]}
+function renderSlots(){let ok=0,req=0;
+ $('#slots').innerHTML=SL.map(([k,ic,n,,h])=>{const fs=FILES.map((x,i)=>({...x,i})).filter(x=>x.k==k),nd=need(k);if(nd){req++;if(fs.length)ok++}
+  return `<div class="slot ${fs.length?'ok':nd?'miss':''}"><header><span>${ic} ${n}</span><span class="tag ${fs.length?'':nd?'ap':''}">${fs.length?fs.length+' file':nd?'Thiếu':'Tuỳ chọn'}</span></header><div class="note" style="margin:2px 0 0">${h}</div><ul>${fs.map(x=>`<li class="fl"><span title="${esc(x.rp)}">${esc(x.f.name)}</span><small style="color:var(--mu)">${kb(x.f.size)}</small><select data-i="${x.i}" aria-label="Nhóm">${SL.map(o=>`<option value="${o[0]}"${o[0]==k?' selected':''}>${o[2]}</option>`).join('')}<option value="x">✕ Bỏ</option></select></li>`).join('')}</ul></div>`}).join('');
+ $('#meter').style.width=(req?ok/req*100:0)+'%';$('#chkTag').textContent=`Đủ ${ok}/${req} nhóm bắt buộc`+(DIR?` · Thư mục: ${DIR}`:'');
+ $('#ldBoq').disabled=!FILES.some(x=>(x.k=='kl'||x.k=='boq'||x.k=='lk')&&/\.(xlsx?|csv)$/i.test(x.f.name))}
+$('#slots').addEventListener('change',e=>{const s=e.target.closest('select[data-i]');if(!s)return;const i=+s.dataset.i;if(s.value=='x')FILES.splice(i,1);else FILES[i].k=s.value;renderSlots()});
+$('#inDir').onchange=e=>{addFiles(e.target.files);e.target.value=''};$('#inFiles').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+const dp=$('#drop');dp.addEventListener('dragover',e=>{e.preventDefault();dp.classList.add('hov')});dp.addEventListener('dragleave',()=>dp.classList.remove('hov'));
+async function walk(en,out){if(en.isFile)await new Promise(r=>en.file(f=>{Object.defineProperty(f,'webkitRelativePath',{value:en.fullPath.replace(/^\//,'')});out.push(f);r()},r));else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const x of b)await walk(x,out)}while(b.length)}}
+dp.addEventListener('drop',async e=>{e.preventDefault();dp.classList.remove('hov');const out=[],its=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);if(its.length){for(const en of its)await walk(en,out);addFiles(out)}else addFiles(e.dataTransfer.files)});
+
+const CH={cTang:['Móng','Tầng hầm',...Array.from({length:60},(_,i)=>'Tầng '+(i+1)),'Mái','Tum'],cCk:['Móng, giằng','Cột','Vách, lõi','Dầm','Sàn','Cầu thang','Bể nước','Tường xây','Hoàn thiện'],cKl:['Bê tông','Cốt thép','Ván khuôn','Xây','Trát','Chống thấm','Đào đắp'],cQt:['Trừ giao nhau dầm–cột, sàn–dầm','Cột tính đến đáy sàn','Ván khuôn trừ lỗ mở > 1 m²','Thép theo bảng thống kê bản vẽ','Kèm diễn giải công thức từng dòng']};
+const DEF={cKl:['Bê tông','Cốt thép','Ván khuôn'],cQt:['Trừ giao nhau dầm–cột, sàn–dầm','Thép theo bảng thống kê bản vẽ','Kèm diễn giải công thức từng dòng']};
+function renderChips(){const n=+F.nt||12;for(const [id,arr] of Object.entries(CH)){const sel=F[id]||DEF[id]||[];const list=id=='cTang'?arr.filter(t=>!/^Tầng \d+$/.test(t)||+t.slice(5)<=n):arr;
+ $('#'+id).innerHTML=list.map(t=>`<label><input type="checkbox" value="${t}"${sel.includes(t)?' checked':''}>${t}</label>`).join('')}}
+document.querySelectorAll('.chips').forEach(c=>c.addEventListener('change',()=>{F[c.id]=[...c.querySelectorAll('input:checked')].map(i=>i.value);saveF()}));
+document.querySelectorAll('#nhap [data-k]').forEach(el=>{el.addEventListener('input',()=>{F[el.dataset.k]=el.value;if(el.dataset.k=='nt')renderChips();if(el.dataset.k=='dot')renderSlots();saveF()})});
+function saveF(){try{localStorage.setItem('claimForm9',JSON.stringify(F))}catch(e){}}
+try{Object.assign(F,JSON.parse(localStorage.getItem('claimForm9')||'{}'))}catch(e){}
+document.querySelectorAll('#nhap [data-k]').forEach(el=>{if(F[el.dataset.k]!=null)el.value=F[el.dataset.k];else F[el.dataset.k]=el.value});
+renderChips();renderSlots();
+
+const dv=d=>d?d.split('-').reverse().join('/'):'…';
+$('#mkReq').onclick=()=>{const g=id=>(F[id]||DEF[id]||[]),miss=SL.filter(x=>need(x[0])&&!FILES.some(f=>f.k==x[0])).map(x=>x[2]);
+ const fl=k=>{const a=FILES.filter(x=>x.k==k).map(x=>'   - '+x.rp);return a.length?a.join('\n'):'   (chưa có)'};
+ const t=`PHIẾU YÊU CẦU BÓC TÁCH KHỐI LƯỢNG
+Dự án:      ${F.duan||''}
+Hạng mục:   ${F.hm||''}
+Hợp đồng:   ${F.hd||'…'}
+Mục đích:   ${F.md} — Đợt ${F.dot} (kỳ ${dv(F.tu)} – ${dv(F.den)})
+Người lập:  ${F.nl||'…'}
+Thư mục:    ${DIR||'(chưa chọn)'}  ← thêm thư mục này bằng "Add folder"
+
+1. PHẠM VI
+   Tầng / khu vực: ${g('cTang').join(', ')||'(chưa chọn)'}
+   Cấu kiện:       ${g('cCk').join(', ')||'(chưa chọn)'}
+   Loại KL:        ${g('cKl').join(', ')||'(chưa chọn)'}
+
+2. HỒ SƠ ĐẦU VÀO
+${SL.map(x=>' • '+x[2]+':\n'+fl(x[0])).join('\n')}
+
+3. QUY TẮC ĐO BÓC
+${g('cQt').map(x=>'   - '+x).join('\n')}
+   - Làm tròn ${F.lt} số lẻ
+${F.gc?'\n4. GHI CHÚ\n   '+F.gc.replace(/\n/g,'\n   ')+'\n':''}
+${F.gc?'5':'4'}. ĐẦU RA YÊU CẦU
+   - Bảng tính toán khối lượng có diễn giải từng dòng, theo file mẫu ở nhóm "Mẫu bảng tính"
+   - Bảng tổng hợp theo mã BOQ (cột: Mã BOQ, Công việc, ĐVT, KL hợp đồng, Đơn giá, Lũy kế trước, Kỳ này, Đã nghiệm thu)
+   - Danh sách hạng mục vượt KL hợp đồng và chưa nghiệm thu
+   - Lưu kết quả vào thư mục hồ sơ${miss.length?`\n\n⚠ CÒN THIẾU: ${miss.join(', ')}`:''}`;
+ const pr=$('#req');pr.textContent=t;pr.hidden=false;$('#cpReq').disabled=false;log(`Tạo phiếu yêu cầu bóc tách — Đợt ${F.dot}${miss.length?' (thiếu '+miss.length+' nhóm hồ sơ)':''}`,miss.length?'w':'g')};
+$('#cpReq').onclick=async()=>{try{await navigator.clipboard.writeText($('#req').textContent);$('#cpReq').textContent='✓ Đã sao chép'}catch(e){const r=document.createRange();r.selectNodeContents($('#req'));getSelection().removeAllRanges();getSelection().addRange(r);$('#cpReq').textContent='Đã bôi đen — bấm Ctrl+C'}setTimeout(()=>$('#cpReq').textContent='Sao chép phiếu',2500)};
+$('#ldBoq').onclick=async()=>{const x=FILES.find(f=>f.k=='kl'&&/\.(xlsx?|csv)$/i.test(f.f.name))||FILES.find(f=>f.k=='boq'&&/\.(xlsx?|csv)$/i.test(f.f.name))||FILES.find(f=>f.k=='lk'&&/\.(xlsx?|csv)$/i.test(f.f.name));if(!x)return;
+ try{const bk=await readBook(x.f);UP=bk.rows;UPN=x.f.name;save();refresh();
+  $('#reqNote').innerHTML=`<b style="color:var(--gr)">Đã nạp ${UP.length} hạng mục từ ${esc(x.f.name)}</b> — xem ở tab Bảng khối lượng.`;log(`Nạp ${x.f.name}: ${UP.length} hạng mục`,'g')}
+ catch(err){$('#reqNote').textContent='Lỗi: '+err.message;log('Lỗi đọc file: '+err.message,'r')}};
+
+/* ===== Chế độ trực tiếp: Claude ghi tiến độ vào db live/run ===== */
+const OKS=new Set(['run','wait','done']);let firstLive=true;
+function renderLive(d){LIVE=d;const b=$('#liveBar');b.classList.add('show');b.classList.toggle('on',!!d.active);$('#lvT').textContent=String(d.title||'');
+ if(firstLive&&d.active){firstLive=false;document.querySelector('nav button[data-p="so-do"]').click()}
+ const ag=d.agents||{};
+ for(const x of ALL){const e=$('#n-'+x.id);if(!e)continue;e.classList.remove('rel','run','wait','done');e.querySelector('.pend')?.remove();const a=ag[x.id];
+  if(a){e.classList.add('rel');const st=OKS.has(a.s)?a.s:'';if(st)e.classList.add(st);e.querySelector('.s').textContent=String(a.txt||({run:'Đang xử lý',wait:'Chờ duyệt',done:'Hoàn tất'}[st]||'Sẵn sàng'));
+   if(st=='wait'&&a.pend){const pd=document.createElement('span');pd.className='pend';pd.textContent='⏳ '+String(a.pend);e.appendChild(pd)}}
+  else e.querySelector('.s').textContent='Sẵn sàng'}
+ $('#curCode').textContent=String(d.code||'LIVE');
+ $('#steps').innerHTML=(d.steps||[]).map((x,i)=>`<li class="${OKS.has(x.s)?x.s:''}"><span class="n">${i+1}</span><div><b>${esc((byId[x.who]||{n:x.who}).n)}</b><p>${esc(x.t)}</p></div></li>`).join('');
+ $('#lvRes').innerHTML=Array.isArray(d.result)&&d.result.length?`<p class="h"><span style="color:var(--gr)">KẾT QUẢ</span></p><table>${d.result.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`:'';
+ const lg=$('#log');lg.innerHTML=(d.logs||[]).map(l=>`<div><time>[${esc(l.t)}]</time><span class="${['a','g','w','r'].includes(l.k)?l.k:''}">${esc(l.m)}</span></div>`).join('');lg.scrollTop=1e9;
+ if(Array.isArray(d.logs)){$('#sMsg').textContent=String(37+d.logs.length)}
+ wires()}
+(async()=>{try{if(!window.claude||!claude.use)return;const db=await claude.use('db');if(!db)return;
+ const tm=setTimeout(()=>{},10000);
+ db.doc('live/run').onSnapshot(sn=>{clearTimeout(tm);if(sn.exists)renderLive(sn.data())},()=>clearTimeout(tm))}catch(e){}})();
+
+select(cur);
+}
+</script>
+</body>
+</html>
