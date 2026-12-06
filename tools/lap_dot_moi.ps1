@@ -89,8 +89,11 @@ try {
   # ---- 4. Số đợt và ngày
   $so = '{0:00}' -f $Dot
   $cover = $wb.Worksheets.Item('COVER')
-  $cover.Range('B11').Value2 = ([string]$cover.Range('B11').Value2) -replace '(ĐỢT\s*)\d+', "`${1}$so"
-  $gttt.Range('D7').Value2 = ([string]$gttt.Range('D7').Value2) -replace '(giai đoạn:\s*)\d+', "`${1}$so"
+  # tính ra biến rồi mới gán: gán thẳng biểu thức -replace vào thuộc tính COM bị lỗi "Specified cast is not valid"
+  [string]$moiB11 = ([string]$cover.Range('B11').Value2) -replace '(ĐỢT\s*)\d+', "`${1}$so"
+  $cover.Range('B11').Value2 = $moiB11
+  [string]$moiD7 = ([string]$gttt.Range('D7').Value2) -replace '(giai đoạn:\s*)\d+', "`${1}$so"
+  $gttt.Range('D7').Value2 = $moiD7
   $a9 = [string]$gttt.Range('A9').Value2
   if ($a9 -match 'từ ngày (\d{1,2}/\d{1,2}/\d{4}) đến ngày (\d{1,2}/\d{1,2}/\d{4})') {
     if (-not $TuNgay) { $TuNgay = ([datetime]::ParseExact($Matches[1], 'd/M/yyyy', $vi)).AddMonths(1).ToString('dd/MM/yyyy') }
