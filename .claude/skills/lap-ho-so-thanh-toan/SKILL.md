@@ -64,14 +64,7 @@ Nguồn: `C:\Users\Asus\OneDrive\Central\High-Rise\QS\4. Hồ sơ giá trị Blo
 
 **Số duyệt thấp hơn số trình gần như mọi đợt.** Ở đợt sau, lũy kế kỳ trước (e) và dòng "Thanh toán đợt N-1" lấy theo số được duyệt:
 
-| Đợt | Trình (k) | Ghi nhận ở đợt sau | Chênh |
-|---|---|---|---|
-| 2 | 19.271.663.862 | 18.908.067.659 | −364 tr |
-| 3 | 8.587.714.055 | 8.413.197.846 | −175 tr |
-| 4 | 15.507.537.702 | 15.319.920.421 | −188 tr |
-| 5 | 17.419.218.808 | 17.414.777.842 | −4 tr |
-| 6 | 14.644.053.255 | 13.454.433.920 | −1,19 tỷ |
-| 7 | 24.796.943.970 | 24.160.625.522 | −636 tr |
+đợt 2–7 đều bị cắt, từ vài triệu đến hơn 1 tỷ đồng mỗi đợt (đợt 6 nhiều nhất). So bằng cách đọc GTTT (k) của đợt N và dòng "Thanh toán đợt N" ở mục (i) của đợt N+1.
 
 Kiểu cắt đã gặp: chỉ nhận 70% (ván khuôn, hố ga, bê tông lỗ neo) hoặc 90% (bê tông vách); hạng mục bị loại (phụ gia R7, đập đầu cọc) để bằng 0 (KLHT `J = THKL!G*0`). Phần bị cắt thành (d) dương ở đợt sau và được trình lại khi bổ sung đủ hồ sơ.
 
