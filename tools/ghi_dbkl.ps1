@@ -10,6 +10,7 @@ dong-moi.json (UTF-8):
   "dongCongViec": 14,            // dòng công việc (cột A = TT, J/K = SUBTOTAL(9, ...))
   "mauMuc": 15,                  // dòng mục có sẵn để chép định dạng
   "mauChiTiet": 16,              // dòng chi tiết có sẵn để chép định dạng
+  "chenSau": 120,                // (tùy chọn) chèn ngay sau dòng này, để đặt cạnh mục cùng tầng; bỏ trống = cuối công việc
   "dong": [
     { "loai": "muc", "o": { "B": "HS/CEN/SD/HT/003", "C": "3.1 Bổ trụ tầng 8", "D": "Số tầng", "E": 1,
                             "J": "=SUBTOTAL(9,J{r+1}:J{cuoi})", "K": "=SUBTOTAL(9,K{r+1}:K{cuoi})", "L": "Đợt 10" } },
@@ -44,7 +45,12 @@ try {
   $dau = [int]$Matches[1]; $cuoiCu = [int]$Matches[2]
   # chèn sau dòng cuối có dữ liệu trong vùng (giữ các dòng trống đệm ở cuối vùng nằm dưới dòng mới)
   $chen = $dau
-  for ($r = $cuoiCu; $r -ge $dau; $r--) { if ($x.WorksheetFunction.CountA($ws.Rows($r)) -gt 0) { $chen = $r + 1; break } }
+  if ($cfg.chenSau) {
+    $chen = [int]$cfg.chenSau + 1
+    if ($chen -lt $dau -or $chen -gt $cuoiCu + 1) { throw "chenSau = $($cfg.chenSau) nằm ngoài vùng công việc $dau-$cuoiCu" }
+  } else {
+    for ($r = $cuoiCu; $r -ge $dau; $r--) { if ($x.WorksheetFunction.CountA($ws.Rows($r)) -gt 0) { $chen = $r + 1; break } }
+  }
   Write-Host ("Công việc dòng {0}: ""{1}"" vùng {2}-{3}; chèn {4} dòng từ dòng {5}" -f $cv, $ws.Cells($cv, 3).Value2, $dau, $cuoiCu, $soDong, $chen)
   if ($ThuTruoc) { $wb.Close($false); return }
 
