@@ -78,7 +78,6 @@ try {
       } elseif ($null -ne $v) { $ws.Range("$($p.Name)$r").Value2 = [double]$v }
     }
   }
-  $x.CutCopyMode = 0
 
   # nới vùng SUBTOTAL của dòng công việc nếu dòng chèn nằm ngoài vùng
   $cuoiMoi = $chen + $soDong - 1
