@@ -1,4 +1,4 @@
-<#
+﻿<#
 Tóm tắt một file hồ sơ thanh toán (HĐ 333A): các công việc có khối lượng kỳ này, giá trị, các số GTTT, ô lỗi.
   powershell -ExecutionPolicy Bypass -File tom_tat_dot.ps1 -File "HỒ SƠ THANH TOÁN ĐỢT 10.xlsx"
 Ghi thêm file "<tên file> - tom tat.txt" cạnh file Excel. Không sửa file Excel.
@@ -16,15 +16,15 @@ try {
   Ghi ''
   Ghi 'CÔNG VIỆC CÓ KHỐI LƯỢNG KỲ NÀY'
   $n = $th.UsedRange.Row + $th.UsedRange.Rows.Count - 1
-  $B = $th.Range("B1:B$n").Value2; $C = $th.Range("C1:C$n").Value2; $F = $th.Range("F1:F$n").Value2; $G = $th.Range("G1:G$n").Value2
+  $aB = $th.Range("B1:B$n").Value2; $aC = $th.Range("C1:C$n").Value2; $aF = $th.Range("F1:F$n").Value2; $aG = $th.Range("G1:G$n").Value2
   $Nk = $kl.Range("N1:N$n").Value2; $Ck = $kl.Range("C1:C$n").Value2
   $tong = 0; $soCv = 0; $am = @()
   for ($r = 15; $r -le $n; $r++) {
-    $f = $F[$r, 1]
-    if ($f -is [double] -and [math]::Abs($f) -gt 1e-6) {
-      $soCv++; $ten = [string]$B[$r, 1]; if ($ten.Length -gt 90) { $ten = $ten.Substring(0, 87) + '...' }
-      $tien = $(if ([string]$Ck[$r, 1] -eq [string]$B[$r, 1]) { $Nk[$r, 1] } else { $null })
-      Ghi ("  THKL dòng {0}: {1}`n      kỳ này {2:N3} {3}  | lũy kế {4:N3}  | giá trị kỳ này {5}" -f $r, $ten, $f, $C[$r, 1], $G[$r, 1], $(if ($null -ne $tien) { '{0:N0} đ' -f $tien } else { '(KLHT khác dòng, xem KLHT)' }))
+    $f = $aF[$r, 1]
+    if ($f -is [double] -and [math]::Abs($f) -gt 1e-12) {
+      $soCv++; $ten = [string]$aB[$r, 1]; if ($ten.Length -gt 90) { $ten = $ten.Substring(0, 87) + '...' }
+      $tien = $(if ([string]$Ck[$r, 1] -eq [string]$aB[$r, 1]) { $Nk[$r, 1] } else { $null })
+      Ghi ("  THKL dòng {0}: {1}`n      kỳ này {2:N3} {3}  | lũy kế {4:N3}  | giá trị kỳ này {5}" -f $r, $ten, $f, $aC[$r, 1], $aG[$r, 1], $(if ($null -ne $tien) { '{0:N0} đ' -f $tien } else { '(KLHT khác dòng, xem KLHT)' }))
       if ($f -lt 0) { $am += $r }
     }
   }
