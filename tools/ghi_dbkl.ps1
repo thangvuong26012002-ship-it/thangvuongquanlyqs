@@ -1,4 +1,4 @@
-<#
+﻿<#
 Chèn các dòng bóc khối lượng mới vào cuối một công việc trong sheet DBKL, dùng Excel trên máy.
 Giữ định dạng (chép từ dòng mẫu), nới vùng SUBTOTAL của dòng công việc để THKL tự cập nhật.
 
@@ -78,7 +78,7 @@ try {
       } elseif ($null -ne $v) { $ws.Range("$($p.Name)$r").Value2 = [double]$v }
     }
   }
-  $x.CutCopyMode = $false
+  $x.CutCopyMode = 0
 
   # nới vùng SUBTOTAL của dòng công việc nếu dòng chèn nằm ngoài vùng
   $cuoiMoi = $chen + $soDong - 1
