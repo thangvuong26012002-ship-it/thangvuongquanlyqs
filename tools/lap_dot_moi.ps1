@@ -107,8 +107,33 @@ try {
   }
   Ghi "Đổi số đợt thành $so; giai đoạn từ $TuNgay đến $DenNgay."
 
-  # ---- 5. Kiểm tra
+  # ---- 5. Sửa công thức phụ thuộc dấu thập phân của máy
+  # Tiết diện ghi "030x58,5" + công thức =RIGHT(D,4)/100 chỉ đúng trên máy dùng dấu phẩy thập phân;
+  # máy dùng dấu chấm sẽ ra #VALUE!. Bọc NUMBERVALUE(...,",",".") cho kết quả như nhau trên mọi máy.
   $x.Calculation = -4105; $x.CalculateFull()
+  $daSua = @()
+  foreach ($ws in $wb.Worksheets) {
+    $loi = $null
+    try { $loi = $ws.UsedRange.SpecialCells(-4123, 16) } catch { continue }   # công thức đang ra lỗi
+    foreach ($o in $loi.Cells) {
+      $f = [string]$o.Formula
+      $g = [regex]::Replace($f, '(?<![A-Z])((LEFT|RIGHT|MID)\((\$?D\$?\d+),[^()]*\))', {
+          param($mm)
+          if ([string]$ws.Range($mm.Groups[3].Value.Replace('$', '')).Value2 -match ',') { "NUMBERVALUE($($mm.Groups[1].Value),"","",""."")" } else { $mm.Value }
+        })
+      if ($g -ne $f) { $o.Formula = $g; $daSua += "'$($ws.Name)'!$($o.Address($false, $false))" }
+    }
+  }
+  if ($daSua.Count) {
+    $x.CalculateFull()
+    Ghi ("Sửa {0} công thức đọc số có dấu phẩy thập phân (máy khác dấu thập phân sẽ ra #VALUE!): {1}" -f $daSua.Count, ($daSua -join ', '))
+  }
+  $conLoi = @()
+  foreach ($ten in 'GTTT', 'KLHT', 'THKL') {
+    try { foreach ($o in $wb.Worksheets.Item($ten).UsedRange.SpecialCells(-4123, 16).Cells) { $conLoi += "$ten!$($o.Address($false, $false)) $($o.Text)" } } catch {}
+  }
+
+  # ---- 6. Kiểm tra
   $moi = @{ e = $gttt.Range('C17').Value2; d = $gttt.Range('C16').Value2; i = $gttt.Range('C32').Value2; dang = $gttt.Range('F32').Value2 }
   $ok = $true
   function KiemTra($ten, $dat) { if ($dat) { Ghi "  [ĐẠT] $ten" } else { Ghi "  [LỖI] $ten"; $script:ok = $false } }
@@ -117,6 +142,7 @@ try {
   KiemTra ("Giá trị thực hiện kỳ này (d) = {0:N0} (chưa nhập khối lượng mới nên phải bằng 0)" -f $moi.d) ([math]::Abs($moi.d) -lt 0.5)
   KiemTra ("Đã thanh toán (i) tăng đúng bằng (k) đợt trước: {0:N0}" -f $moi.i) ([math]::Abs($moi.i - $cu.i - $cu.k) -lt 0.5)
   KiemTra "Đẳng thức (g)+(h)+(i)+(j)+(k) = (f) ở ô GTTT!F32" ($moi.dang -eq $true)
+  KiemTra ("Không còn ô lỗi ở GTTT, KLHT, THKL" + $(if ($conLoi) { ": " + ($conLoi -join ', ') } else { '' })) ($conLoi.Count -eq 0)
 
   $wb.Save()
   $wb.Close($false)
