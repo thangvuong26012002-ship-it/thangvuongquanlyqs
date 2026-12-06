@@ -1,4 +1,11 @@
 node_modules/
-.claude/
+.claude/settings.local.json
+.claude/auto-push.sh
+*.xlsx
+*.xlsm
+*.dwg
+*.pdf
+!reports/*.xlsx
+!templates/*.xlsx
 *.json
 !package.json
