@@ -5,7 +5,7 @@ description: "Bóc khối lượng từ bản vẽ hoàn công (DWG) và viết 
 
 # Bóc khối lượng & diễn giải theo mẫu DBKL – HĐ 333A (Central)
 
-Quy tắc dưới đây rút ra từ file `HỒ SƠ THANH TOÁN ĐỢT 9.xlsx` (HĐ 333A/2025/HĐ/PCC-CENTRAL, gói thầu Thi công phần thô kết cấu Block 4.6, 4.7 – dự án Núi Ông Quán / Sunset Town; bên giao thầu Công ty TNHH Xây dựng Dân dụng Phú Quốc). Mục tiêu: dòng tôi tạo ra phải dán thẳng được vào file hồ sơ của người dùng mà không phải sửa định dạng.
+Quy tắc dưới đây rút ra từ file `HỒ SƠ THANH TOÁN ĐỢT 9.xlsx` và các file HSTT đợt 1–7 (HĐ 333A/2025/HĐ/PCC-CENTRAL, gói thầu Thi công phần thô kết cấu Block 4.6, 4.7 – dự án Núi Ông Quán / Sunset Town; bên giao thầu Công ty TNHH Xây dựng Dân dụng Phú Quốc). Mục tiêu: dòng tôi tạo ra phải dán thẳng được vào file hồ sơ của người dùng mà không phải sửa định dạng.
 
 Nguyên tắc chung:
 - Làm theo đúng mẫu đang có trong file hồ sơ đợt gần nhất. Nếu file mới khác mô tả ở đây, file mới thắng.
