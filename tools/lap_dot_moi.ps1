@@ -1,4 +1,4 @@
-<#
+﻿<#
 Tạo file hồ sơ thanh toán đợt mới từ file đợt trước (HĐ 333A), dùng Excel trên máy nên giữ nguyên định dạng, công thức.
 
   powershell -ExecutionPolicy Bypass -File lap_dot_moi.ps1 `
@@ -112,6 +112,11 @@ try {
 
   $wb.Save()
   $wb.Close($false)
+} catch {
+  Ghi "LỖI: $($_.Exception.Message)"; Ghi $_.InvocationInfo.PositionMessage
+  try { $wb.Close($false) } catch {}
+  Remove-Item -LiteralPath $Ra -ErrorAction SilentlyContinue
+  throw
 } finally {
   $x.ScreenUpdating = $true; $x.Quit()
   [void][Runtime.InteropServices.Marshal]::ReleaseComObject($x)
