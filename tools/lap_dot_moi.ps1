@@ -89,16 +89,21 @@ try {
   # ---- 4. Số đợt và ngày
   $so = '{0:00}' -f $Dot
   $cover = $wb.Worksheets.Item('COVER')
-  # tính ra biến rồi mới gán: gán thẳng biểu thức -replace vào thuộc tính COM bị lỗi "Specified cast is not valid"
-  [string]$moiB11 = ([string]$cover.Range('B11').Value2) -replace '(ĐỢT\s*)\d+', "`${1}$so"
-  $cover.Range('B11').Value2 = $moiB11
-  [string]$moiD7 = ([string]$gttt.Range('D7').Value2) -replace '(giai đoạn:\s*)\d+', "`${1}$so"
-  $gttt.Range('D7').Value2 = $moiD7
+  # Dùng Range.Replace của Excel: gán .Value2 = chuỗi ở bước này bị lỗi "Specified cast is not valid"
+  function DoiChu($o, $cu, $moi) { if ($cu -ne $moi) { [void]$o.Replace($cu, $moi, 2) } }
+  $b11 = [string]$cover.Range('B11').Value2
+  if ($b11 -match 'ĐỢT\s*\d+') { DoiChu $cover.Range('B11') $Matches[0] "ĐỢT $so" }
+  $d7 = [string]$gttt.Range('D7').Value2
+  if ($d7 -match 'giai đoạn:\s*\d+') { DoiChu $gttt.Range('D7') $Matches[0] "giai đoạn: $so" }
   $a9 = [string]$gttt.Range('A9').Value2
   if ($a9 -match 'từ ngày (\d{1,2}/\d{1,2}/\d{4}) đến ngày (\d{1,2}/\d{1,2}/\d{4})') {
-    if (-not $TuNgay) { $TuNgay = ([datetime]::ParseExact($Matches[1], 'd/M/yyyy', $vi)).AddMonths(1).ToString('dd/MM/yyyy') }
-    if (-not $DenNgay) { $DenNgay = ([datetime]::ParseExact($Matches[2], 'd/M/yyyy', $vi)).AddMonths(1).ToString('dd/MM/yyyy') }
-    $gttt.Range('A9').Value2 = "(Cho giai đoạn từ ngày $TuNgay đến ngày $DenNgay)"
+    $cuTu = $Matches[1]; $cuDen = $Matches[2]
+    if (-not $TuNgay) { $TuNgay = ([datetime]::ParseExact($cuTu, 'd/M/yyyy', $vi)).AddMonths(1).ToString('dd/MM/yyyy') }
+    if (-not $DenNgay) { $DenNgay = ([datetime]::ParseExact($cuDen, 'd/M/yyyy', $vi)).AddMonths(1).ToString('dd/MM/yyyy') }
+    DoiChu $gttt.Range('A9') "từ ngày $cuTu đến ngày $cuDen" "từ ngày $TuNgay đến ngày $DenNgay"
+  }
+  if ([string]$cover.Range('B11').Value2 -notmatch "ĐỢT $so" -or [string]$gttt.Range('D7').Value2 -notmatch "giai đoạn: $so") {
+    throw "Không đổi được số đợt ở COVER!B11 hoặc GTTT!D7"
   }
   Ghi "Đổi số đợt thành $so; giai đoạn từ $TuNgay đến $DenNgay."
 
