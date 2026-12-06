@@ -7,6 +7,8 @@ description: "Bóc khối lượng từ bản vẽ hoàn công (DWG) và viết 
 
 Quy tắc dưới đây rút ra từ file `HỒ SƠ THANH TOÁN ĐỢT 9.xlsx` và các file HSTT đợt 1–7 (HĐ 333A/2025/HĐ/PCC-CENTRAL, gói thầu Thi công phần thô kết cấu Block 4.6, 4.7 – dự án Núi Ông Quán / Sunset Town; bên giao thầu Công ty TNHH Xây dựng Dân dụng Phú Quốc). Mục tiêu: dòng tôi tạo ra phải dán thẳng được vào file hồ sơ của người dùng mà không phải sửa định dạng.
 
+**Bóc công việc nào thì đọc mục công việc đó trong `cam-nang-cong-viec.md` (cùng thư mục) trước khi soạn dòng.** Cẩm nang ghi cho từng công việc trong THKL (móng, hầm, cột, vách, dầm sàn, cầu thang, lanh tô, giằng, chân cơ, xây, trát, ngoại vi, MEP): dòng nào là gốc, công thức J, các dòng trừ bắt buộc, cách đặt tên mục.
+
 Nguyên tắc chung:
 - Làm theo đúng mẫu đang có trong file hồ sơ đợt gần nhất. Nếu file mới khác mô tả ở đây, file mới thắng.
 - Không bao giờ sửa file hồ sơ gốc. Xuất ra file riêng (hoặc sheet riêng) để người dùng dán vào.

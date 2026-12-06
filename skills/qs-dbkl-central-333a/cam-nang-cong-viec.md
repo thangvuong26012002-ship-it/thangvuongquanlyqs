@@ -41,7 +41,7 @@ Xem `SKILL.md` mục 5b. Tóm tắt:
 | Bê tông xà dầm, sàn B35 | **Gốc** (cho gờ, sàn môi) | Gờ: F = nhịp + `0.1*n`, cộng dòng đoạn qua cột `=10*0.35`. Sàn môi: theo mặt cắt, I = diện tích CAD, H = dày. |
 | Ván khuôn xà dầm, sàn (≤4 m, 4–8 m) | Tham chiếu bê tông | Gờ: G = F, J = `(F+G)*H`. Sàn môi: I = diện tích. |
 | Cầu thang (ván khuôn, thép, bê tông B20) | Bê tông là gốc | Bản thang, bậc (tam giác `0.175/2`), chiếu nghỉ, chiếu tới, dầm DT, cột C-TH. |
-| Khoan cấy D10–D20 | Tham chiếu DBKL-KHÁC | `=‘DBKL-KHÁC’!C<dòng>`: mỗi dầm dẫn F = số lỗ. M = `NOQ/CEN/VLDV/KEO/001/BBNT`. **Đợt 9 đã về 0: hỏi trước khi trình lại.** |
+| Khoan cấy D10–D20 | Tham chiếu DBKL-KHÁC | `='DBKL-KHÁC'!C<dòng>`: mỗi dầm dẫn F = số lỗ. M = `NOQ/CEN/VLDV/KEO/001/BBNT`. **Đợt 9 đã về 0: hỏi trước khi trình lại.** |
 | Cốt thép cột, vách | Lấy từ DBKL-THÉP | Tách riêng `Thép chờ Cột - vách hầm B3` (đợt đổ móng) với phần cột từng tầng. |
 
 ## III. Hoàn thiện thô (DBKL-HT)
