@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quản lý QS</title>
+<title>Quản lý chi phí</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preload" as="image" href="assets/sunset-town.jpg" imagesrcset="assets/sunset-town-1200.jpg 1200w, assets/sunset-town.jpg 2400w" imagesizes="100vw">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
@@ -14,29 +14,34 @@ html,body{height:100%}
 body{margin:0;background:#070b14;color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
 .bg{position:fixed;inset:0;z-index:0;overflow:hidden}
 .bg img{width:100%;height:100%;object-fit:cover;object-position:center;animation:zoom 18s ease-out both}
-.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,20,0) 0%,rgba(7,11,20,0) 45%,rgba(7,11,20,.55) 75%,rgba(7,11,20,.85) 100%)}
-.wrap{position:relative;z-index:1;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(24px,5vw,56px) max(5vw,16px)}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,20,.7) 0%,rgba(7,11,20,.45) 22%,rgba(7,11,20,.05) 40%,rgba(7,11,20,0) 50%,rgba(7,11,20,.55) 75%,rgba(7,11,20,.85) 100%)}
+.wrap{position:relative;z-index:1;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:clamp(24px,5vw,56px) max(5vw,16px)}
 .in{max-width:1100px;width:100%;margin:0 auto}
+.top{text-align:center;padding-top:clamp(8px,4vh,40px)}
+.top h1{letter-spacing:.02em}
 h1{margin:0 0 6px;font-size:clamp(34px,5vw,58px);line-height:1.05;text-shadow:0 2px 18px rgba(0,0,0,.6)}
 p.sub{margin:0;color:#e3eaf4;font-size:clamp(15px,1.6vw,18px);text-shadow:0 1px 10px rgba(0,0,0,.7)}
-p.cap{margin:8px 0 22px;color:var(--mu);font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+p.cap{margin:8px 0 0;font-weight:600;color:var(--mu);font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 a.card{display:block;text-decoration:none;color:inherit;background:rgba(10,16,30,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:18px 20px;transition:border-color .2s,transform .2s,background .2s}
 a.card:hover,a.card:focus-visible{border-color:var(--cy);background:rgba(10,16,30,.72);outline:none;transform:translateY(-2px)}
 a.card b{display:block;font-size:19px;margin-bottom:6px}
 a.card span{color:var(--mu);font-size:14px}
 footer{margin-top:18px;color:var(--mu);font-size:12.5px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
-@media(max-width:700px){.bg::after{background:linear-gradient(180deg,rgba(7,11,20,0) 0%,rgba(7,11,20,.35) 22%,rgba(7,11,20,.78) 40%,rgba(7,11,20,.9) 100%)}.bg img{object-position:58% 30%}}
+@media(max-width:700px){.bg::after{background:linear-gradient(180deg,rgba(7,11,20,.6) 0%,rgba(7,11,20,.2) 20%,rgba(7,11,20,.35) 35%,rgba(7,11,20,.85) 55%,rgba(7,11,20,.92) 100%)}.bg img{object-position:58% 30%}}
 @keyframes zoom{from{transform:scale(1.05)}to{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.bg img{animation:none}a.card{transition:none}}
 </style>
 </head>
 <body>
 <div class="bg"><img src="assets/sunset-town.jpg" srcset="assets/sunset-town-1200.jpg 1200w, assets/sunset-town.jpg 2400w" sizes="100vw" alt="Phối cảnh tổng thể dự án Sunset Town ban ngày" fetchpriority="high"></div>
-<div class="wrap"><div class="in">
-  <h1>Quản lý QS</h1>
+<div class="wrap">
+<div class="in top">
+  <h1>QUẢN LÝ CHI PHÍ</h1>
   <p class="sub">Vương Hữu Thắng · Bộ công cụ khối lượng, claim và hồ sơ</p>
   <p class="cap">Sunset Town – Khu đô thị Núi Ông Quán · Block 4.6, 4.7</p>
+</div>
+<div class="in">
   <div class="grid">
     <a class="card" href="claim/"><b>Claim HĐ 333A</b><span>Sunset Town Block 4.6, 4.7 · đợt 9 · nhập dữ liệu, bảng khối lượng, sơ đồ agent</span></a>
     <a class="card" href="ho-so/"><b>Hồ sơ nghiệm thu</b><span>Luồng hồ sơ BBNT Block 4.5, 4.6, 4.7 · trình ký, lưu trữ, nhắc hạn</span></a>
