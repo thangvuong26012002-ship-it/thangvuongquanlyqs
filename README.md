@@ -34,7 +34,8 @@ Chạy tay từng bước (cần Excel):
 ```powershell
 cd tools
 # chuyển đợt: lũy kế kỳ trước, thanh toán đợt trước, số đợt, ngày; tự kiểm tra
-powershell -ExecutionPolicy Bypass -File lap_dot_moi.ps1 -Truoc "...\Đợt 09\HỒ SƠ THANH TOÁN ĐỢT 9.xlsx" -Dot 10 -Ra "...\Đợt 10\HỒ SƠ THANH TOÁN ĐỢT 10.xlsx"
+# -DaThanhToan: số đợt trước được duyệt; -Duyet: CSV "dòng THKL;KL lũy kế duyệt" cho công việc bị cắt
+powershell -ExecutionPolicy Bypass -File lap_dot_moi.ps1 -Truoc "...\Đợt 09\HỒ SƠ THANH TOÁN ĐỢT 9.xlsx" -Dot 10 -Ra "...\Đợt 10\HỒ SƠ THANH TOÁN ĐỢT 10.xlsx" [-DaThanhToan 38000000000 -Duyet duyet.csv]
 # chèn dòng bóc khối lượng vào DBKL (định dạng JSON ở đầu script)
 powershell -ExecutionPolicy Bypass -File ghi_dbkl.ps1 -File "...\HỒ SƠ THANH TOÁN ĐỢT 10.xlsx" -Json dong-moi.json
 # tóm tắt: công việc kỳ này, giá trị, kiểm tra
