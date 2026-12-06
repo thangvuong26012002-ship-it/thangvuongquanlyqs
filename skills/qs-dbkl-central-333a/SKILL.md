@@ -87,6 +87,94 @@ Khi một khối lượng đã bóc ở công việc khác (vd lanh tô dùng ch
 
 **Nhân số tầng**: tầng điển hình gom chung một mục (`3.1 Bổ trụ tầng 3 - tầng 7`, E = 5); K chi tiết luôn nhân `$E$<dòng mục>`.
 
+## 5b. Phần kết cấu (DBKL-KC), học từ đợt 1–9
+
+**Dòng nào là gốc, dòng nào tham chiếu.** Mỗi cấu kiện chỉ gõ kích thước một lần, các công việc còn lại tham chiếu sang (`=C6244`, `=E6244`, `=F6244`…):
+- Cột, vách: gốc nằm ở **ván khuôn cột** (`Vách P1_SL=4`, F, G, H gõ ở đây); bê tông cột tham chiếu sang.
+- Dầm, sàn, gờ, sàn môi, cầu thang: gốc nằm ở **bê tông**; ván khuôn tham chiếu sang.
+- Khi thêm đợt mới phải giữ đúng chiều tham chiếu này: sửa kích thước ở dòng gốc, không sửa ở dòng tham chiếu.
+
+**Tên mục và gom tầng.**
+- Mục ghi theo đợt đổ: `9.1 Cột - vách tầng 18 - tầng 20 block 4.7`, `9.1 Vách VTB tầng 18 - tầng 20 block 4.7`, `6.3 Gờ ban công tầng 8, 9, 10 block 4.7`, `6.4 Dầm sàn môi tầng 8 đợt 1 block 4.7`. E = số tầng.
+- Tên block trong mục phải khớp sheet. Đợt 9 ở DBKL-KC 4.6 có các dòng 3101, 3104, 3113 ghi nhầm "block 4.7": khi chép mục từ block kia phải đổi tên.
+- Vách thang chia VTB, VTM1, VTM2, mỗi vách một mục.
+
+**Cấp bê tông theo tầng** (Block 4.7, mỗi cấp là một công việc riêng trong THKL):
+- cột và vách đến tầng 10: B45;
+- tầng 10–20: B40;
+- từ tầng 20: B35;
+- dầm sàn: B35.
+
+Khi đợt mới vượt qua tầng chuyển cấp, đặt mục vào đúng công việc của cấp mới. Block 4.6 kiểm tra lại theo bản vẽ.
+
+**Chiều cao cột, vách**: `H = cote sàn trên − dày sàn − cote sàn dưới`, viết `=17.45-0.15-13.95`.
+
+**Số lượng lấy từ tên**: E `=RIGHT(C,1)/1` từ `Vách P1_SL=4` chỉ đúng khi SL < 10. SL từ 10 trở lên thì dùng `=RIGHT(C,2)/1` hoặc gõ số.
+
+**Ván khuôn cột, vách.**
+- Cột: J = `(F*2+G*2)*H+I*H`; O = `(F*2+G*2)*E` là chu vi.
+- Mỗi cột có các dòng "Trừ giao dầm" ngay dưới, mỗi dầm một dòng:
+  - C = `Trừ giao dầm DY-1.1`, D = tiết diện dầm `30x50`, E = −số giao;
+  - H = `=RIGHT(D,2)/100-0.15` (chiều cao dầm trừ sàn), I = `=LEFT(D,2)/100` (bề rộng dầm);
+  - B = tờ bản vẽ dầm (`.../KC/030/02`).
+- Vách ngoài: F = tổng các đoạn + hai đầu (`=(1.25+6.85+3.36)+(0.3*2)`). Vách trong = ngoài trừ góc (`=F_ngoài-0.3*4`). J = F×H.
+
+**Bê tông vách.**
+- F là tổng chiều dài theo trục, viết từng đoạn (`=5.11+2+7.1+...`), G = dày.
+- Thành vách khu vực cửa lấy theo mặt cắt: dòng tiêu đề `Mặt cắt 1 - 1` chỉ có B và C, các dòng kích thước nằm ngay dưới.
+- Lỗ mở: dòng `Trừ lỗ mở xuyên vách`, rồi `Lỗ mở 500x300` với E = −1.
+- Trừ giao dầm: E = `-E<dòng vách>`.
+
+**Gờ ban công.**
+- F = tổng nhịp + `0.1*n`.
+- Đoạn gờ qua cột tách thành dòng riêng không ghi tên, F = `=10*0.35` (số cột × bề rộng cột).
+- Ván khuôn gờ: G = F (hai mặt), J = `(F+G)*H`.
+- Dòng mục ghi F = `SUMPRODUCT(E..,F..)` để kiểm tra tổng dài.
+
+**Sàn môi và các sàn lấy diện tích CAD**: chi tiết theo mặt cắt (`Mặt cắt A - A`), I = diện tích CAD (m²), H = dày. Ván khuôn dùng lại I.
+
+**Cầu thang bộ.** Theo mặt cắt `1D - 1D`, gồm:
+- bản thang: F = chiều dài nghiêng, H = 0.15;
+- bậc thang: `Bậc thang 175x280`, F = 0.28, H = `=0.175/2` (tam giác);
+- chiếu nghỉ, chiếu tới;
+- dầm, cột cầu thang: G, H tách từ tiết diện bằng LEFT/RIGHT.
+
+**Cột P** ở DBKL-KC là số tờ (2, 2.1, 2.2, 15, 39…).
+
+**BBNT kết cấu**:
+- dạng `1/NOQ/CEN/KC/4.7/CVT18, CTB, DST19/BBNT`, viết theo đợt đổ: CVT = cột vách tầng, CTB = cầu thang bộ, DST = dầm sàn tầng;
+- mục gồm nhiều tầng thì mỗi tầng một dòng trong ô (xuống dòng bằng Alt+Enter).
+
+**Ghi chú cột L đã dùng**:
+- `Đợt n` hoặc `Đợt 4, 8` (mục bóc ở nhiều đợt);
+- `Chưa thi công`: phần có trong bản vẽ nhưng chưa làm, để KL bằng 0, không xóa;
+- `Biên dầm`, `Sàn B2L`, `Trục …`, `3 cạnh`.
+
+**Gạch đặc treo tường** (DBKL-HT): H = `=0.04*3+2*0.01` (3 hàng gạch 40 mm + 2 mạch vữa 10 mm), có Highlight màu theo nhóm ở cột L.
+
+## 5c. Những gì CĐT đã cắt: bóc sao để không bị cắt
+
+So THKL "lũy kế đến giai đoạn này" mà mình trình ở đợt N với "lũy kế đến giai đoạn trước" được ghi nhận ở đợt N+1:
+
+| Đợt | Bị cắt | Mức nhận |
+|---|---|---|
+| 1 | San sửa hố móng | 58% |
+| 2 | Đập đầu cọc D1000/D800, phụ gia đông kết nhanh R7 | 0% |
+| 2 | Bê tông tường, vách | 90% |
+| 2, 3 | Ván khuôn dầm sàn, cột, vách | 70–72% |
+| 4 | Bê tông, thép, ván khuôn cột/vách/dầm sàn | 42–70% |
+| 4 | Cầu thang (bê tông, thép, ván khuôn), khoan cấy thép | 0% |
+| 6 | Bê tông hố ga, bê tông đường dẫn lỗ khoan neo | 70% |
+| 6 | Thuê cẩu thùng | 0% |
+| 7, 8 | Khoan cấy D10/D14/D18 | về 0 ở đợt 9 |
+
+Rút ra khi bóc:
+- **Ván khuôn** thường chỉ được nhận khoảng 70% khi chưa tháo dỡ (đơn giá là "SXLD, tháo dỡ"). Đã trình đủ 100% thì báo người dùng nguy cơ bị cắt. Phần còn lại trình ở đợt sau, ghi rõ đã tháo dỡ.
+- **Không trình** phần chưa có BBNT, chưa có kết quả thí nghiệm hoặc chưa thi công. Đợt 4 trình vượt tiến độ nghiệm thu nên bị cắt 30–58%. Mỗi mục phải có mã BBNT ở cột N khớp đúng tầng.
+- **Hạng mục CĐT không công nhận** (phụ gia R7, đập đầu cọc, khoan cấy, cẩu thùng): hỏi người dùng trước khi đưa lại.
+- **Bê tông vách** ở đợt 2 chỉ được nhận 90%. Kiểm tra trừ giao dầm, trừ lỗ mở, trừ phần chồng với cột: thiếu dòng trừ là lỗi hay gặp.
+- Mức nhận ở bảng trên là quan sát được từ số liệu. Lý do cụ thể từng lần cắt phải hỏi người dùng hoặc đọc biên bản làm việc với CĐT, không suy đoán khi ghi diễn giải.
+
 ## 6. Sheet DBKL-THÉP (bảng thống kê thép)
 
 Cột: A cấu kiện, B số hiệu thanh, C–F kích thước các đoạn (mm), G đường kính, H chiều dài 1 thanh `=SUM(C:F)`, I số thanh (vd `=ROUND(D19/150+1,0)` theo bước đai), J số cấu kiện (lấy từ `_SL=n` bằng `=RIGHT(B14,2)`), K tổng `=I*J`, L số mối nối `=IF(H/11700>1,ROUNDDOWN(H/11700,0),"")`, M chiều dài nối `=$F$11*G` (nối 40Φ), N tổng chiều dài (m), O trọng lượng riêng `=PI()*(G/1000)^2*7850/4`, P tổng kg `=N*O`, Q–AC kg theo từng đường kính 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 32, 40, AD tổng. Dòng cấu kiện: A = số TT, B = `Đài cọc ĐC1_SL=13`, D = ký hiệu tờ `HS/CEN/SD/KC/002/04`, P và AD = SUBTOTAL. Thanh dài hơn 11,7 m phải cộng mối nối.
