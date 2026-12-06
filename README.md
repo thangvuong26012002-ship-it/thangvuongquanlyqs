@@ -21,6 +21,26 @@ Mở trực tiếp file `index.html` bằng trình duyệt, hoặc bật GitHub 
 - Chưa trừ các khoản đã thanh toán các đợt trước và khấu trừ khác (mục i, j sheet GTTT).
 - Chế độ **trực tiếp** (theo dõi agent chạy) chỉ hoạt động khi mở trang trên claude.ai.
 
+## Lập hồ sơ thanh toán đợt mới
+
+1. Bỏ bản vẽ hoàn công mới vào `OneDrive\Tài liệu\Thanh toán 333A\Đợt NN\Bản vẽ\`.
+2. Trong Claude Code mở thư mục này, gõ: **làm hồ sơ đợt N** (hoặc `/lap-ho-so-thanh-toan`).
+3. Nhận `Đợt NN\HỒ SƠ THANH TOÁN ĐỢT N.xlsx` và file tóm tắt; bổ sung các mục được nhắc (khấu trừ mới, BBNT mới...).
+
+Hồ sơ và bản vẽ để trong OneDrive, không để trong repo này (repo công khai). Quy trình chi tiết: `.claude/skills/lap-ho-so-thanh-toan/SKILL.md`.
+
+Chạy tay từng bước (cần Excel):
+
+```powershell
+cd tools
+# chuyển đợt: lũy kế kỳ trước, thanh toán đợt trước, số đợt, ngày; tự kiểm tra
+powershell -ExecutionPolicy Bypass -File lap_dot_moi.ps1 -Truoc "...\Đợt 09\HỒ SƠ THANH TOÁN ĐỢT 9.xlsx" -Dot 10 -Ra "...\Đợt 10\HỒ SƠ THANH TOÁN ĐỢT 10.xlsx"
+# chèn dòng bóc khối lượng vào DBKL (định dạng JSON ở đầu script)
+powershell -ExecutionPolicy Bypass -File ghi_dbkl.ps1 -File "...\HỒ SƠ THANH TOÁN ĐỢT 10.xlsx" -Json dong-moi.json
+# tóm tắt: công việc kỳ này, giá trị, kiểm tra
+powershell -ExecutionPolicy Bypass -File tom_tat_dot.ps1 -File "...\HỒ SƠ THANH TOÁN ĐỢT 10.xlsx"
+```
+
 ## Công cụ đọc bản vẽ (`tools/`)
 
 Không cần AutoCAD. Cần Node.js 18+ và Python 3 có `openpyxl`.
