@@ -22,12 +22,12 @@ body{margin:0;background:#070b14;color:var(--ink);font:16px/1.55 "Be Vietnam Pro
 h1{margin:0 0 6px;font-size:clamp(34px,5vw,58px);line-height:1.05;text-shadow:0 2px 18px rgba(0,0,0,.6)}
 p.sub{margin:0;color:#e3eaf4;font-size:clamp(15px,1.6vw,18px);text-shadow:0 1px 10px rgba(0,0,0,.7)}
 p.cap{margin:8px 0 0;font-weight:600;color:var(--mu);font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),340px));justify-content:center;gap:14px}
 a.card{display:block;text-decoration:none;color:inherit;background:rgba(10,16,30,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:18px 20px;transition:border-color .2s,transform .2s,background .2s}
 a.card:hover,a.card:focus-visible{border-color:var(--cy);background:rgba(10,16,30,.72);outline:none;transform:translateY(-2px)}
 a.card b{display:block;font-size:19px;margin-bottom:6px}
 a.card span{color:var(--mu);font-size:14px}
-footer{margin-top:18px;color:var(--mu);font-size:12.5px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+footer{margin-top:18px;text-align:center;color:var(--mu);font-size:12.5px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 @media(max-width:700px){.bg::after{background:linear-gradient(180deg,rgba(7,11,20,.6) 0%,rgba(7,11,20,.2) 20%,rgba(7,11,20,.35) 35%,rgba(7,11,20,.85) 55%,rgba(7,11,20,.92) 100%)}.bg img{object-position:58% 30%}}
 @keyframes zoom{from{transform:scale(1.05)}to{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.bg img{animation:none}a.card{transition:none}}
