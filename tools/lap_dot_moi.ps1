@@ -185,6 +185,10 @@ try {
   $x.ScreenUpdating = $true; $x.Quit()
   [void][Runtime.InteropServices.Marshal]::ReleaseComObject($x)
 }
+if ($tamTinh -and -not $kldDuyet.Count) {
+  Ghi "[CẦN XÁC NHẬN] Đang dùng SỐ TRÌNH của đợt trước làm lũy kế kỳ trước và số đã thanh toán. Đợt nào CĐT cũng có thể cắt"
+  Ghi "  (đợt 2: -364 tr, đợt 6: -1,19 tỷ, đợt 7: -636 tr). Khi có số duyệt, chạy lại với -DaThanhToan và -Duyet, hoặc dùng bản Excel đã duyệt làm -Truoc."
+}
 Ghi "Nhắc: các khoản khấu trừ mới của đợt này (TBP phạt, thiếu HSPL/HSCL) ở GTTT mục (j) chưa nhập."
 Ghi "Đã lưu: $Ra"
 [IO.File]::WriteAllLines(($Ra -replace '\.xlsx$', ' - kiem tra chuyen dot.txt'), $log, (New-Object Text.UTF8Encoding $true))
