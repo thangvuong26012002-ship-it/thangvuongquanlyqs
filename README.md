@@ -49,7 +49,10 @@ Mở `…/boc-tach/`, thả file DWG vào: trang tự đọc bản vẽ ngay tro
 - Bổ trụ (`0AL-BỔ TRỤ TR1/TR2`): đếm theo tiết diện, H theo cote `=cote trên - dày sàn - cote dưới`; hình > 250 mm đưa sang Cảnh báo.
 - Lanh tô, giằng tường (`0AL-LANH TÔ …`, `0AL-GIẰNG TƯỜNG …`, gộp cả layer con `.1`): chiều dài từng đoạn, tiết diện theo bảng sửa được.
 - Tường xây (`0AL-TƯỜNG …`, `0AL-XÂY n HÀNG GẠCH ĐẶC …`): chiều dài theo tim, dày lấy từ tên layer, H theo cote / `COTE +x` trong tên / số hàng gạch.
-- Chân cơ (`0AL-VÁN KHUÔN BÊ TÔNG CHÂN CƠ …`): tổng chiều dài, cần đối chiếu.
+- Chân cơ (`0AL-VÁN KHUÔN BÊ TÔNG CHÂN CƠ …`): lấy số đo ghi trên bản vẽ (`… m` cho ván khuôn, `… m2` cho bê tông, `80X200MM` cho kích thước); không có nhãn thì lấy theo đường vẽ và báo kiểm tra.
+- Xuất theo công việc như DBKL-HT: bê tông lanh tô/bổ trụ/giằng, cốt thép, ván khuôn lanh tô/bổ trụ/giằng, ván khuôn và bê tông chân cơ, xây tường (≤100, ≤200 mm).
+- Ván khuôn: bổ trụ `(a+b)*2 - mặt áp tường` (tự dò tường cắt qua mặt bổ trụ), lanh tô `F*H*2+I*G` (I = dài − 2 gối 0,2), giằng `(F+G+I)*H`.
+- Cốt thép: sheet `DBKL-THÉP LT-BT` đúng cột hồ sơ, tính theo kích thước trung bình từng loại; cạnh nhỏ < 150 mm 2 thanh dọc + đai U, từ 150 mm 4 thanh + đai kín; Φ, bước đai, lớp bảo vệ, nối chồng sửa được.
 - Chưa tự trừ giao dầm, lỗ cửa; chưa ghi tên trục. Đọc tab Cảnh báo trước khi dùng.
 - Chỉ chạy khi mở qua web (GitHub Pages), không chạy khi mở trực tiếp file HTML trên máy.
 

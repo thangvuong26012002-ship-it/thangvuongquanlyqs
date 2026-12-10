@@ -21,6 +21,8 @@ self.onmessage = async (e) => {
     const ents = db.entities || [];
     const layers = {};
     const items = [];
+    const texts = [];
+    const clean = (t) => String(t || '').replace(/\\[A-Za-z][^;\\{}]*;/g, '').replace(/[{}]/g, '').replace(/\\P/g, ' ').trim();
     for (const x of ents) {
       const L = String(x.layer || '').normalize('NFC');
       layers[L] = (layers[L] || 0) + 1;
@@ -29,11 +31,15 @@ self.onmessage = async (e) => {
         items.push({ l: L, h: x.handle, c: (x.flag & 1) === 1, v: x.vertices.map((p) => [p.x, p.y]) });
       } else if (x.type === 'LINE' && x.startPoint && x.endPoint) {
         items.push({ l: L, h: x.handle, c: false, v: [[x.startPoint.x, x.startPoint.y], [x.endPoint.x, x.endPoint.y]] });
+      } else if ((x.type === 'TEXT' || x.type === 'MTEXT')) {
+        const t = clean(x.text ?? x.contents);
+        const p = x.insertionPoint || x.startPoint || {};
+        if (t) texts.push({ l: L, t, x: p.x, y: p.y });
       } else if ((x.type === 'POLYLINE2D' || x.type === 'POLYLINE') && Array.isArray(x.vertices)) {
         items.push({ l: L, h: x.handle, c: (x.flag & 1) === 1, v: x.vertices.map((p) => [p.x ?? p.point?.x, p.y ?? p.point?.y]) });
       }
     }
-    self.postMessage({ type: 'done', id, name, ms: Math.round(performance.now() - t0), total: ents.length, layers, items });
+    self.postMessage({ type: 'done', id, name, ms: Math.round(performance.now() - t0), total: ents.length, layers, items, texts });
   } catch (err) {
     self.postMessage({ type: 'error', id, name, err: String((err && err.message) || err) });
   }
