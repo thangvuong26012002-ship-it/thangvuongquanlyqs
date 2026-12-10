@@ -1,0 +1,40 @@
+// Đọc file DWG ngay trong trình duyệt (WebAssembly), không gửi file đi đâu.
+// Chỉ trả về các đối tượng trên layer bắt đầu bằng "0AL-" (layer đánh dấu bóc khối lượng).
+import { LibreDwg, Dwg_File_Type } from './vendor/libredwg/dist/libredwg-web.js';
+
+let lib = null;
+const say = (m) => self.postMessage({ type: 'log', m });
+
+self.onmessage = async (e) => {
+  const { id, name, buf } = e.data;
+  try {
+    if (!lib) {
+      say('Khởi động bộ đọc DWG (lần đầu mất vài giây)…');
+      lib = await LibreDwg.create(new URL('./vendor/libredwg/wasm', import.meta.url).href);
+    }
+    say(`Đang đọc ${name} (${(buf.byteLength / 1048576).toFixed(1)} MB)…`);
+    const t0 = performance.now();
+    const dwg = lib.dwg_read_data(new Uint8Array(buf), Dwg_File_Type.DWG);
+    if (!dwg) throw new Error('Không đọc được file: có thể không phải DWG, file hỏng hoặc phiên bản chưa hỗ trợ.');
+    const db = lib.convert(dwg);
+    try { lib.dwg_free && lib.dwg_free(dwg); } catch (_) {}
+    const ents = db.entities || [];
+    const layers = {};
+    const items = [];
+    for (const x of ents) {
+      const L = String(x.layer || '').normalize('NFC');
+      layers[L] = (layers[L] || 0) + 1;
+      if (!/^0AL-/i.test(L)) continue;
+      if (x.type === 'LWPOLYLINE' && Array.isArray(x.vertices)) {
+        items.push({ l: L, h: x.handle, c: (x.flag & 1) === 1, v: x.vertices.map((p) => [p.x, p.y]) });
+      } else if (x.type === 'LINE' && x.startPoint && x.endPoint) {
+        items.push({ l: L, h: x.handle, c: false, v: [[x.startPoint.x, x.startPoint.y], [x.endPoint.x, x.endPoint.y]] });
+      } else if ((x.type === 'POLYLINE2D' || x.type === 'POLYLINE') && Array.isArray(x.vertices)) {
+        items.push({ l: L, h: x.handle, c: (x.flag & 1) === 1, v: x.vertices.map((p) => [p.x ?? p.point?.x, p.y ?? p.point?.y]) });
+      }
+    }
+    self.postMessage({ type: 'done', id, name, ms: Math.round(performance.now() - t0), total: ents.length, layers, items });
+  } catch (err) {
+    self.postMessage({ type: 'error', id, name, err: String((err && err.message) || err) });
+  }
+};

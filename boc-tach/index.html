@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bóc tách bản vẽ</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bàn làm việc của kỹ sư khối lượng — gọn, chính xác
+   IDEA: tờ diễn giải khối lượng: thả bản vẽ vào, các dòng DBKL hiện ra
+   PICTURE: vùng thả bản vẽ lớn, sau đó là bảng kết quả theo cấu kiện và các dòng DBKL
+   COLOUR: nền xanh đen như các trang khác, cyan chính, xanh lá đạt, vàng cảnh báo
+   TYPE: Be Vietnam Pro + JetBrains Mono cho số; LAYOUT: thông số trái, kết quả phải */
+:root{color-scheme:dark;--bg:#070b14;--p1:#0c1322;--p2:#111a2d;--ln:#1e2a44;--ink:#e6edf7;--mu:#8393ad;--cy:#22d3ee;--gr:#34d399;--am:#fbbf24;--rd:#fb7185}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 60% -10%,#13203a 0,transparent 60%),var(--bg);color:var(--ink);font:15px/1.55 "Be Vietnam Pro",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+a{color:var(--cy)}
+button,input,select{font:inherit;color:inherit}
+.mono,td.num{font-family:"JetBrains Mono",ui-monospace,monospace}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:14px max(4vw,16px);border-bottom:1px solid var(--ln);background:#0a1020cc;position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+header a.back{text-decoration:none;color:var(--mu);font-size:13px;border:1px solid var(--ln);border-radius:8px;padding:6px 10px}
+header a.back:hover{color:var(--ink);border-color:var(--cy)}
+header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.02em}
+header small{color:var(--mu);font-size:12.5px}
+.wrap{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;padding:18px max(4vw,16px) 40px;max-width:1500px;margin:0 auto}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.card h2{margin:0 0 12px;font-size:14px;display:flex;align-items:center;gap:8px}
+.card h2 i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#0e7490;font-size:12px}
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fm label{display:grid;gap:4px;font-size:12px;color:var(--mu)}
+.fm label.w{grid-column:1/-1}
+.fm input,.fm select,.sec input{background:#060a12;border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-height:40px;font-size:15px;width:100%}
+.fm input:focus-visible,.sec input:focus-visible,button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+.hint{color:var(--mu);font-size:12px;margin:8px 0 0}
+.hint b{color:var(--ink)}
+.formula{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--cy);background:#060a12;border:1px dashed var(--ln);border-radius:8px;padding:6px 10px;margin-top:8px}
+.drop{border:2px dashed #22d3ee66;border-radius:16px;padding:34px 18px;text-align:center;background:linear-gradient(180deg,#0b1626,#09111f);transition:.2s;position:relative}
+.drop.hov{border-color:var(--cy);background:#0b2233}
+.drop b{display:block;font-size:20px;margin-bottom:6px}
+.drop p{margin:0 0 14px;color:var(--mu)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ln);background:var(--p2);border-radius:10px;padding:9px 16px;font-weight:600;min-height:42px;cursor:pointer}
+.btn.pri{background:linear-gradient(135deg,#0891b2,#4f46e5);border:0;color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.log{background:#060a12;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font:12px/1.65 "JetBrains Mono",monospace;max-height:170px;overflow:auto;margin-top:14px;text-align:left}
+.log div{color:#9fb0c9}.log .g{color:var(--gr)}.log .w{color:var(--am)}.log .r{color:var(--rd)}.log time{color:#56658a;margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.kpi span{display:block;color:var(--mu);font-size:12px}
+.kpi b{font-size:22px;font-family:"JetBrains Mono",monospace;color:var(--cy)}
+.kpi small{color:var(--mu);font-size:11.5px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.tabs button{border:1px solid var(--ln);background:var(--p1);border-radius:9px;padding:7px 14px;color:var(--mu);font-weight:600;cursor:pointer;min-height:38px}
+.tabs button[aria-selected=true]{background:#0e7490;color:#fff;border-color:#0e7490}
+.pane{display:none}.pane.on{display:block}
+.scroll{overflow:auto;max-height:560px;border:1px solid var(--ln);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid #16213a;text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:#0f1729;color:var(--mu);font-weight:600;font-size:12px;z-index:1}
+td.num{text-align:right}
+tr.muc td{background:#0d1f33;font-weight:700;color:#cfe9f5}
+td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
+.chip{display:inline-block;font-size:11px;border-radius:6px;padding:1px 8px}
+.chip.g{background:#052e2b;color:var(--gr)}.chip.w{background:#422006;color:var(--am)}.chip.r{background:#4c0519;color:var(--rd)}
+.sec td input{min-height:32px;padding:4px 8px;width:110px;font-family:"JetBrains Mono",monospace;font-size:13px}
+.empty{color:var(--mu);text-align:center;padding:30px 10px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}
+.note{color:var(--mu);font-size:12px}
+@media(max-width:980px){.wrap{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../">← Quản lý chi phí</a>
+  <div><h1>BÓC TÁCH BẢN VẼ</h1><small>Thả file DWG vào, trang tự bóc theo layer <span class="mono">0AL-</span> và xuất dòng DBKL. File không rời khỏi máy bạn.</small></div>
+</header>
+
+<div class="wrap">
+  <aside>
+    <div class="card">
+      <h2><i>1</i>Thông số mục</h2>
+      <div class="fm">
+        <label>Block<select id="pBlock"><option>4.7</option><option>4.6</option></select></label>
+        <label>Đợt<input id="pDot" type="number" min="1" value="10"></label>
+        <label>Tầng (ghi trong tên mục)<input id="pTang" value="2"></label>
+        <label>Số tầng giống nhau (E)<input id="pSoTang" type="number" min="1" value="1"></label>
+        <label>Số thứ tự mục<input id="pMuc" value="2" title="Mục sinh ra: 2.1, 2.2, 2.3…"></label>
+        <label>Ký hiệu bộ bản vẽ<input id="pBV" value="HS/CEN/SD/HT/003"></label>
+        <label>Cote sàn dưới (m)<input id="pCoteDuoi" inputmode="decimal" value="9.95"></label>
+        <label>Cote sàn trên (m)<input id="pCoteTren" inputmode="decimal" value="13.95"></label>
+        <label>Dày sàn trên (m)<input id="pDaySan" inputmode="decimal" value="0.16"></label>
+        <label>Cao chân cơ (m)<input id="pChanCo" inputmode="decimal" value="0.2"></label>
+        <label class="w">Mã BBNT công việc<input id="pBBNT" placeholder="1/NOQ/CEN/HT/4.7/LTBT/T2/BBNT"></label>
+        <label class="w">Cách ghi dòng chi tiết<select id="pMode"><option value="gop">Gộp cấu kiện cùng kích thước (gọn)</option><option value="tung">Mỗi cấu kiện một dòng, kèm toạ độ</option></select></label>
+      </div>
+      <div class="formula" id="hFormula">H = 13.95-0.16-9.95</div>
+      <p class="hint">Chiều cao bổ trụ và tường viết theo cote như trong hồ sơ. Layer tường có chữ <b>COTE +2.800</b> thì lấy H = 2.8.</p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2><i>2</i>Tiết diện theo layer</h2>
+      <div id="secBox"><p class="hint">Hiện ra sau khi đọc bản vẽ. Lanh tô, giằng tường lấy tiết diện ở đây (rộng×cao, mm).</p></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="drop" id="drop">
+      <b>Thả bản vẽ DWG vào đây</b>
+      <p>Bản vẽ hoàn công đã tách layer <span class="mono">0AL-…</span> (bổ trụ, lanh tô, giằng tường, tường xây, chân cơ). Thả được nhiều file.</p>
+      <span class="btn pri file">📂 Chọn file DWG<input type="file" id="inFile" accept=".dwg" multiple></span>
+      <div class="log" id="log" aria-live="polite"><div><time>--:--:--</time>Sẵn sàng.</div></div>
+    </div>
+
+    <div id="res" hidden>
+      <div class="kpis" id="kpis"></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-t="tDBKL">Dòng DBKL</button>
+        <button role="tab" aria-selected="false" data-t="tLayer">Theo layer</button>
+        <button role="tab" aria-selected="false" data-t="tWarn">Cảnh báo <span id="nWarn"></span></button>
+      </div>
+      <div class="pane on" id="tDBKL">
+        <div class="scroll"><table><thead><tr><th>B · Ký hiệu BV</th><th>C · Nội dung</th><th>D</th><th class="num">E</th><th class="num">F</th><th class="num">G</th><th class="num">H</th><th class="num">J · 1 BP</th><th class="num">K · Toàn bộ</th><th>L · Ghi chú</th></tr></thead><tbody id="tbD"></tbody></table></div>
+        <div class="actions">
+          <button class="btn pri" id="btnXlsx">⬇ Tải Excel DBKL</button>
+          <span class="note" id="xNote">File Excel giữ công thức (F, G, H, J, K) giống hồ sơ; chép các dòng sang file hồ sơ là công thức tự chạy.</span>
+        </div>
+      </div>
+      <div class="pane" id="tLayer"><div class="scroll"><table><thead><tr><th>File</th><th>Layer</th><th>Loại</th><th class="num">Số đối tượng</th><th class="num">Tổng dài (m)</th><th>Đưa vào DBKL</th></tr></thead><tbody id="tbL"></tbody></table></div></div>
+      <div class="pane" id="tWarn"><div class="scroll"><table><thead><tr><th>Mức</th><th>Layer</th><th>Nội dung</th><th>Handle</th><th class="num">X</th><th class="num">Y</th></tr></thead><tbody id="tbW"></tbody></table></div></div>
+    </div>
+  </main>
+</div>
+
+<script src="vendor/exceljs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>new Date().toLocaleTimeString('vi-VN',{hour12:false});
+function log(m,k=''){const d=document.createElement('div');d.innerHTML=`<time>[${now()}]</time><span class="${k}">${esc(m)}</span>`;$('#log').appendChild(d);$('#log').scrollTop=1e9}
+const n3=x=>Math.round(x*1000)/1000;
+const fmt=(x,d=3)=>x==null||x===''?'':Number(x).toLocaleString('vi-VN',{maximumFractionDigits:d});
+
+/* ---------- thông số, nhớ giữa các lần mở ---------- */
+const IDS=['pBlock','pDot','pTang','pSoTang','pMuc','pBV','pCoteDuoi','pCoteTren','pDaySan','pChanCo','pBBNT','pMode'];
+try{const s=JSON.parse(localStorage.getItem('bocTach')||'{}');IDS.forEach(i=>{if(s[i]!=null)$('#'+i).value=s[i]})}catch(e){}
+const P=()=>{const o={};IDS.forEach(i=>o[i]=$('#'+i).value.trim());return o};
+const num=v=>parseFloat(String(v).replace(',','.'))||0;
+const hExpr=p=>`=${num(p.pCoteTren)}-${num(p.pDaySan)}-${num(p.pCoteDuoi)}`;
+function onParam(){const p=P();try{localStorage.setItem('bocTach',JSON.stringify(p))}catch(e){}$('#hFormula').textContent='H '+hExpr(p);if(FILES.length)build()}
+IDS.forEach(i=>$('#'+i).addEventListener('input',onParam));onParam;
+
+/* ---------- phân loại layer ---------- */
+const U=s=>s.normalize('NFC').toUpperCase();
+function classify(L){const u=U(L);
+  if(/BỔ TRỤ/.test(u))return{k:'botru',code:(u.match(/TR\s*\d+/)||['TR'])[0].replace(/\s/g,''),ten:'Bổ trụ'};
+  if(/LANH TÔ/.test(u))return{k:'lanhto',code:u.replace(/^0AL-LANH TÔ\s*/,'').trim()||'LT',ten:'Lanh tô'};
+  if(/GIẰNG TƯỜNG/.test(u))return{k:'giang',code:u.replace(/^0AL-GIẰNG TƯỜNG\s*/,'').trim()||'GT',ten:'Giằng tường'};
+  if(/CHÂN CƠ/.test(u))return{k:'chanco',day:+(u.match(/(\d+)\s*MM/)||[0,80])[1],ten:'Chân cơ'};
+  if(/TƯỜNG|XÂY/.test(u)){const d=+(u.match(/(\d+)\s*MM/)||[0,0])[1];const c=u.match(/COTE\s*\+?\s*(\d+[.,]\d+)/);const hg=u.match(/(\d)\s*HÀNG GẠCH/);return{k:'tuong',day:d,cote:c?num(c[1]):null,hang:hg?+hg[1]:0,ten:hg?'Gạch đặc treo tường':'Tường xây'}}
+  return{k:'khac',ten:'Khác'}}
+const DEF_SEC={'LT-01':'080x200','LT-01.1':'080x150','LT-02':'200x200','LT-PCCC':'200x100','LT-MẶT NẠ':'200x100','GT-01':'080x200','GT-02':'150x200'};
+let SEC={};try{SEC=JSON.parse(localStorage.getItem('bocTachSec')||'{}')}catch(e){}
+
+/* ---------- hình học ---------- */
+function plen(v,closed){let s=0;for(let i=1;i<v.length;i++)s+=Math.hypot(v[i][0]-v[i-1][0],v[i][1]-v[i-1][1]);if(closed&&v.length>2)s+=Math.hypot(v[0][0]-v.at(-1)[0],v[0][1]-v.at(-1)[1]);return s}
+function bbox(v){const xs=v.map(p=>p[0]),ys=v.map(p=>p[1]);return{w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys),cx:(Math.max(...xs)+Math.min(...xs))/2,cy:(Math.max(...ys)+Math.min(...ys))/2}}
+const r5=x=>Math.round(x/5)*5;
+const pad3=x=>String(Math.round(x)).padStart(3,'0');
+
+/* ---------- đọc file ---------- */
+let FILES=[];
+const worker=new Worker('worker.js',{type:'module'});
+const waiters={};let seq=0;
+worker.onmessage=e=>{const d=e.data;if(d.type==='log'){log(d.m);return}const w=waiters[d.id];if(w){delete waiters[d.id];d.type==='done'?w.ok(d):w.no(new Error(d.err))}};
+worker.onerror=e=>log('Lỗi bộ đọc DWG: '+(e.message||'không rõ')+'. Trang cần mở qua web (GitHub Pages), không mở trực tiếp file HTML.','r');
+const readDwg=(f)=>f.arrayBuffer().then(buf=>new Promise((ok,no)=>{const id=++seq;waiters[id]={ok,no};worker.postMessage({id,name:f.name,buf},[buf])}));
+
+async function handle(list){
+  const fs=[...list].filter(f=>/\.dwg$/i.test(f.name));
+  if(!fs.length){log('Chưa có file .dwg nào trong mục vừa thả.','w');return}
+  for(const f of fs){
+    log('→ Agent Đọc bản vẽ: '+f.name);
+    try{
+      const r=await readDwg(f);
+      const n=r.items.length;
+      log(`✓ Đọc xong ${r.total.toLocaleString('vi-VN')} đối tượng trong ${(r.ms/1000).toFixed(1)} giây; ${n} đối tượng trên layer 0AL-.`,'g');
+      if(!n)log('⚠ Bản vẽ không có layer 0AL-… nên chưa bóc tự động được. Cần đánh dấu cấu kiện bằng layer 0AL- như bản vẽ 30.','w');
+      FILES=FILES.filter(x=>x.name!==r.name);FILES.push({name:r.name,base:r.name.replace(/\.dwg$/i,''),items:r.items});
+    }catch(err){log('✗ '+f.name+': '+err.message,'r')}
+  }
+  if(FILES.length){log('→ Agent Đo bóc: gom theo layer, đo kích thước…');build();log('✓ Đã tạo dòng DBKL. Kiểm tra tab "Cảnh báo" trước khi dùng.','g')}
+}
+$('#inFile').addEventListener('change',e=>{handle(e.target.files);e.target.value=''});
+const dp=$('#drop');
+['dragenter','dragover'].forEach(t=>dp.addEventListener(t,e=>{e.preventDefault();dp.classList.add('hov')}));
+['dragleave','drop'].forEach(t=>dp.addEventListener(t,e=>{e.preventDefault();dp.classList.remove('hov')}));
+dp.addEventListener('drop',e=>handle(e.dataTransfer.files));
+
+/* ---------- bóc khối lượng ---------- */
+let ROWS=[],LAYERS=[],WARN=[],KPI={};
+function build(){
+  const p=P(),mode=p.pMode,hx=hExpr(p),soTang=Math.max(1,num(p.pSoTang)||1),hVal=num(p.pCoteTren)-num(p.pDaySan)-num(p.pCoteDuoi);
+  const G={botru:[],lanhto:[],giang:[],tuong:[],chanco:[]};LAYERS=[];WARN=[];
+  const layerStat={};
+  for(const F of FILES)for(const it of F.items){
+    const c=classify(it.l);const key=F.name+'|'+it.l;
+    const st=layerStat[key]||(layerStat[key]={file:F.base,l:it.l,c,n:0,len:0});
+    if(it.v.length<2)continue;
+    const L=plen(it.v,it.c);st.n++;st.len+=L;
+    const b=bbox(it.v);const o={file:F,l:it.l,c,h:it.h,len:L,b};
+    if(c.k==='botru'){
+      if(it.v.length<4||it.v.length>5)WARN.push({lv:'w',l:it.l,m:`Hình có ${it.v.length} đỉnh, không phải chữ nhật: bỏ qua`,h:it.h,x:b.cx,y:b.cy});
+      else{const a=r5(Math.min(b.w,b.h)),bb=r5(Math.max(b.w,b.h));o.sec=pad3(a)+'x'+pad3(bb);
+        if(bb>250){WARN.push({lv:'r',l:it.l,m:`Tiết diện ${a}×${bb} lớn bất thường cho bổ trụ: chưa đưa vào, cần kiểm tra`,h:it.h,x:b.cx,y:b.cy});continue}
+        G.botru.push(o)}
+    }else if(c.k in G)G[c.k].push(o);
+    if((c.k==='lanhto'||c.k==='giang')&&(L<80||L>8000))WARN.push({lv:'w',l:it.l,m:`Chiều dài ${Math.round(L)} mm bất thường`,h:it.h,x:b.cx,y:b.cy});
+  }
+  LAYERS=Object.values(layerStat).sort((a,b)=>a.l.localeCompare(b.l,'vi'));
+  // bảng tiết diện cho lanh tô/giằng
+  const codes=[...new Set([...G.lanhto,...G.giang].map(o=>o.c.code))].sort();
+  codes.forEach(cd=>{if(!SEC[cd])SEC[cd]=DEF_SEC[cd]||'080x200'});
+  $('#secBox').innerHTML=codes.length?`<table class="sec"><tbody>${codes.map(cd=>`<tr><td>${esc(cd)}</td><td><input data-c="${esc(cd)}" value="${esc(SEC[cd])}" aria-label="Tiết diện ${esc(cd)}"></td></tr>`).join('')}</tbody></table><p class="hint">Mặc định lấy theo hồ sơ đợt 9 (LT-01 080x200, LT-01.1 080x150, LT-02 200x200, GT-01 080x200). Lanh tô qua tường 200 có thể là 190x200, 280x200: sửa ở dòng chi tiết trong Excel.</p>`:'<p class="hint">Bản vẽ không có lanh tô, giằng tường.</p>';
+
+  ROWS=[];let mi=0;const mucNo=p.pMuc||'1';
+  const ghiChuDot='Đợt '+(p.pDot||'');
+  function muc(ten,list,detail){
+    if(!list.length)return;mi++;
+    const m={t:'muc',B:p.pBV,C:`${mucNo}.${mi} ${ten}`,D:'Số tầng',E:soTang,L:ghiChuDot,N:p.pBBNT,R:[...new Set(list.map(o=>o.file.base))].join('; '),kids:[]};
+    ROWS.push(m);detail(m);
+    m.J=m.kids.reduce((s,r)=>s+r.Jv*r.E,0);m.K=m.J*soTang;}
+  function groupRows(m,list,keyFn,rowFn){
+    if(mode==='tung'){list.sort((a,b)=>b.b.cy-a.b.cy||a.b.cx-b.b.cx).forEach(o=>{const r=rowFn(o,1);r.L=`X=${Math.round(o.b.cx)} Y=${Math.round(o.b.cy)}`;m.kids.push(r);ROWS.push(r)});return}
+    const g=new Map();list.forEach(o=>{const k=keyFn(o);g.set(k,(g.get(k)||{o,n:0}));g.get(k).n++});
+    [...g.values()].sort((a,b)=>keyFn(a.o).localeCompare(keyFn(b.o),'vi',{numeric:true})).forEach(({o,n})=>{const r=rowFn(o,n);m.kids.push(r);ROWS.push(r)});}
+  // 1. Bổ trụ
+  muc(`Bổ trụ tầng ${p.pTang}`,G.botru,m=>groupRows(m,G.botru,o=>o.c.code+'|'+o.sec,(o,n)=>{const a=+o.sec.slice(0,3)/1000,b=+o.sec.slice(4)/1000;return{t:'ct',B:p.pBV,C:`BT ${o.c.code}`,D:o.sec,E:n,F:a,Ff:'LEFT',G:b,Gf:'RIGHT',H:hVal,Hf:hx,Jv:a*b*hVal,kind:'botru'}}));
+  // 2. Lanh tô, 3. Giằng tường
+  const lin=(ten,list)=>muc(ten,list,m=>groupRows(m,list,o=>o.c.code+'|'+String(Math.round(o.len)).padStart(6,'0'),(o,n)=>{const s=SEC[o.c.code]||'080x200';const g=num(s.split('x')[0])/1000,h=num(s.split('x')[1])/1000,F=Math.round(o.len)/1000;return{t:'ct',B:p.pBV,C:o.c.code,D:s,E:n,F,G:g,Gf:'LEFT',H:h,Hf:'RIGHT',Jv:F*g*h,kind:'lin'}}));
+  lin(`Lanh tô tầng ${p.pTang}`,G.lanhto);
+  lin(`Giằng tường tầng ${p.pTang}`,G.giang);
+  // 4. Tường xây: mỗi layer một mục
+  const tl=new Map();G.tuong.forEach(o=>{tl.has(o.l)||tl.set(o.l,[]);tl.get(o.l).push(o)});
+  [...tl.entries()].sort((a,b)=>a[0].localeCompare(b[0],'vi')).forEach(([L,list])=>{const c=list[0].c,d=c.day/1000;
+    const ten=`Xây tường tầng ${p.pTang} ${c.hang?`(${c.hang} hàng gạch đặc)`:c.cote?`(cote +${c.cote.toFixed(3)})`:'(cote đáy dầm sàn)'}_${U(L).replace(/^0AL-/,'').replace(/\s*COTE.*$/,'').toLowerCase().replace(/^./,x=>x.toUpperCase())}`;
+    const H=c.hang?0.04*c.hang+(c.hang-1)*0.01:(c.cote??hVal),Hf=c.hang?`=0.04*${c.hang}+${c.hang-1}*0.01`:c.cote!=null?`=${c.cote}`:hx;
+    muc(ten,list,m=>groupRows(m,list,o=>String(Math.round(o.len)).padStart(6,'0'),(o,n)=>{const F=Math.round(o.len)/1000;return{t:'ct',B:p.pBV,C:'Tường',D:'',E:n,F,G:d,H,Hf,Jv:F*d*H,kind:'tuong'}}));
+  });
+  // 5. Chân cơ
+  const cl=new Map();G.chanco.forEach(o=>{cl.has(o.c.day)||cl.set(o.c.day,[]);cl.get(o.c.day).push(o)});
+  const hc=num(p.pChanCo)||0.2;
+  [...cl.entries()].sort((a,b)=>a[0]-b[0]).forEach(([day,list])=>{const tot=list.reduce((s,o)=>s+o.len,0)/1000;
+    muc(`Chân cơ tầng ${p.pTang}_Tường ${day}mm`,list,m=>{const r={t:'ct',B:p.pBV,C:`Chân cơ tường ${day}x${Math.round(hc*1000)}mm`,D:'',E:1,F:n3(tot),G:day/1000,H:hc,Jv:n3(tot)*day/1000*hc,kind:'chanco',L:'Tổng dài theo CAD, cần kiểm tra'};m.kids.push(r);ROWS.push(r)});
+    WARN.push({lv:'w',l:'0AL-…CHÂN CƠ '+day+'MM',m:`Chân cơ lấy tổng chiều dài đường vẽ (${fmt(tot,2)} m). Đường vẽ có cả hình 4 đỉnh nên có thể tính 2 mặt: đối chiếu lại trước khi dùng`,h:'',x:'',y:''});
+  });
+  if(G.tuong.length)WARN.push({lv:'w',l:'Tường xây',m:'Chiều cao tường lấy theo cote tầng (hoặc COTE trong tên layer, hoặc số hàng gạch đặc). Tường sàn môi, cạnh cửa cần xem lại chiều cao thực tế',h:'',x:'',y:''});
+  if(G.botru.length)WARN.push({lv:'w',l:'Bổ trụ',m:'Mọi bổ trụ đang dùng một chiều cao theo cote tầng. Hồ sơ đợt 9 ghi chiều cao từng vị trí theo dầm phía trên (3,47–3,85 m): sửa cột H ở các dòng có dầm',h:'',x:'',y:''});
+  if(G.tuong.length)WARN.push({lv:'w',l:'Tường xây',m:'Chưa trừ giao dầm, lỗ cửa, lanh tô, giằng, bổ trụ, chân cơ trong tường: thêm các dòng "Trừ…" (E âm) theo mẫu hồ sơ',h:'',x:'',y:''});
+  if(mode==='gop'&&ROWS.length)WARN.push({lv:'w',l:'Tất cả',m:'Đang gộp cấu kiện cùng kích thước. Hồ sơ thường ghi theo trục (vd "BT TR1 trục 1-2/A-B"): chọn "Mỗi cấu kiện một dòng" để có toạ độ rồi ghi trục',h:'',x:'',y:''});
+  // KPI
+  KPI={bt:G.botru.length,lt:G.lanhto.reduce((s,o)=>s+o.len,0)/1000,nlt:G.lanhto.length,gt:G.giang.reduce((s,o)=>s+o.len,0)/1000,ngt:G.giang.length,tw:G.tuong.reduce((s,o)=>s+o.len,0)/1000,ntw:tl.size};
+  render();
+}
+document.addEventListener('input',e=>{const t=e.target;if(t.matches('#secBox input[data-c]')){SEC[t.dataset.c]=t.value.trim();try{localStorage.setItem('bocTachSec',JSON.stringify(SEC))}catch(_){}clearTimeout(window._sb);window._sb=setTimeout(()=>{const a=document.activeElement?.dataset?.c;build();if(a)$(`#secBox input[data-c="${CSS.escape(a)}"]`)?.focus()},500)}});
+
+/* ---------- hiển thị ---------- */
+function render(){
+  $('#res').hidden=false;
+  $('#kpis').innerHTML=[['Bổ trụ',KPI.bt,'cấu kiện'],['Lanh tô',fmt(KPI.lt,2)+' m',KPI.nlt+' đoạn'],['Giằng tường',fmt(KPI.gt,2)+' m',KPI.ngt+' đoạn'],['Tường xây',fmt(KPI.tw,1)+' m',KPI.ntw+' loại tường'],['Dòng DBKL',ROWS.length,ROWS.filter(r=>r.t==='muc').length+' mục']].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('');
+  const sh=(r,v,f,d=3)=>f?`<td class="num" title="${esc(fx(r,f))}">${fmt(v,d)}</td>`:`<td class="num">${fmt(v,d)}</td>`;
+  $('#tbD').innerHTML=ROWS.length?ROWS.map(r=>r.t==='muc'?`<tr class="muc"><td>${esc(r.B)}</td><td>${esc(r.C)}</td><td>${esc(r.D)}</td><td class="num">${r.E}</td><td></td><td></td><td></td><td class="num">${fmt(r.J,4)}</td><td class="num">${fmt(r.K,4)}</td><td>${esc(r.L)}</td></tr>`
+    :`<tr><td>${esc(r.B)}</td><td>${esc(r.C)}</td><td class="mono">${esc(r.D)}</td><td class="num">${r.E}</td>${sh(r,r.F,r.Ff)}${sh(r,r.G,r.Gf)}${sh(r,r.H,r.Hf,3)}<td class="num">${fmt(r.Jv,5)}</td><td class="num">${fmt(r.Jv*r.E*num(P().pSoTang||1),5)}</td><td>${esc(r.L||'')}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">Chưa có cấu kiện nào trên layer 0AL-.</td></tr>';
+  $('#tbL').innerHTML=LAYERS.map(s=>`<tr><td>${esc(s.file)}</td><td>${esc(s.l)}</td><td>${esc(s.c.ten)}</td><td class="num">${s.n}</td><td class="num">${fmt(s.len/1000,2)}</td><td>${s.c.k==='khac'?'<span class="chip w">Chưa có quy tắc</span>':'<span class="chip g">Có</span>'}</td></tr>`).join('');
+  $('#tbW').innerHTML=WARN.length?WARN.map(w=>`<tr><td><span class="chip ${w.lv}">${w.lv==='r'?'Kiểm tra':'Lưu ý'}</span></td><td>${esc(w.l)}</td><td style="white-space:normal;min-width:320px">${esc(w.m)}</td><td class="mono">${esc(w.h)}</td><td class="num">${w.x===''?'':Math.round(w.x)}</td><td class="num">${w.y===''?'':Math.round(w.y)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Không có cảnh báo.</td></tr>';
+  $('#nWarn').textContent=WARN.length?`(${WARN.length})`:'';
+}
+const fx=(r,f)=>f==='LEFT'?'=LEFT(D,3)/1000':f==='RIGHT'?'=RIGHT(D,3)/1000':f;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t))});
+
+/* ---------- xuất Excel theo mẫu DBKL ---------- */
+$('#btnXlsx').onclick=async()=>{
+  if(!window.ExcelJS){log('Không tải được thư viện Excel.','r');return}
+  const p=P(),wb=new ExcelJS.Workbook();wb.calcProperties.fullCalcOnLoad=true;wb.creator='Quản lý chi phí – Bóc tách';
+  const ws=wb.addWorksheet('DBKL',{views:[{state:'frozen',ySplit:3}]});
+  const A='Arial',thin={style:'thin',color:{argb:'FFBFBFBF'}},bd={top:thin,bottom:thin,left:thin,right:thin};
+  ws.columns=[6,22,46,11,8,9,9,9,10,12,13,30,16,30,12,8,8,44].map(w=>({width:w}));
+  ws.getCell('A1').value=`DIỄN GIẢI KHỐI LƯỢNG — Block ${p.pBlock} — tầng ${p.pTang} — đợt ${p.pDot}`;ws.getCell('A1').font={name:A,bold:true,size:12};
+  ws.getCell('A2').value=`Bóc từ: ${FILES.map(f=>f.name).join('; ')} · ${new Date().toLocaleString('vi-VN')} · chép các dòng từ dòng 4 sang sheet DBKL-HT/KC của hồ sơ`;ws.getCell('A2').font={name:A,italic:true,size:9,color:{argb:'FF666666'}};
+  const hd=['TT','Ký hiệu bản vẽ','Nội dung công việc','Đơn vị / tiết diện','Số BP giống nhau','Dài','Rộng','Cao','Diện tích','KL 1 BP','KL toàn bộ','Ghi chú','BBNT vật liệu','BBNT công việc','KL 1 tầng','','Số TT BVHC','Tên BV CAD hoàn công'];
+  hd.forEach((h,i)=>{const c=ws.getCell(3,i+1);c.value=h;c.font={name:A,bold:true,size:10,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F3A5F'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border=bd});
+  ws.getRow(3).height=30;
+  let r=4;
+  // xếp hàng: mỗi mục, rồi các dòng con
+  const mucs=ROWS.filter(x=>x.t==='muc');
+  for(const m of mucs){
+    const mr=r,first=r+1,last=r+m.kids.length;
+    const row=ws.getRow(mr);
+    [m.B,m.C,m.D,m.E].forEach((v,i)=>{ws.getCell(mr,i+2).value=v});
+    ws.getCell(mr,10).value={formula:`SUBTOTAL(9,J${first}:J${last})`,result:m.J};
+    ws.getCell(mr,11).value={formula:`SUBTOTAL(9,K${first}:K${last})`,result:m.K};
+    ws.getCell(mr,12).value=m.L;ws.getCell(mr,14).value=m.N||'';ws.getCell(mr,15).value={formula:`IFERROR(K${mr}/E${mr},0)`,result:m.K/m.E};ws.getCell(mr,18).value=m.R;
+    for(let c=1;c<=18;c++){const x=ws.getCell(mr,c);x.font={name:A,bold:true,size:10};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFDDEBF7'}};x.border=bd}
+    r++;
+    for(const k of m.kids){
+      const cv=(col,v)=>{ws.getCell(r,col).value=v};
+      cv(2,k.B);cv(3,k.C);cv(4,k.D||null);cv(5,k.E);
+      cv(6,k.Ff==='LEFT'?{formula:`LEFT(D${r},3)/1000`,result:k.F}:k.F);
+      cv(7,k.Gf==='RIGHT'?{formula:`RIGHT(D${r},3)/1000`,result:k.G}:k.Gf==='LEFT'?{formula:`LEFT(D${r},3)/1000`,result:k.G}:k.G);
+      cv(8,k.Hf==='RIGHT'?{formula:`RIGHT(D${r},3)/1000`,result:k.H}:k.Hf?{formula:k.Hf.replace(/^=/,''),result:k.H}:k.H);
+      cv(10,{formula:`PRODUCT(F${r}:I${r})`,result:k.Jv});
+      cv(11,{formula:`E${r}*J${r}*$E${mr}`,result:k.Jv*k.E*m.E});
+      if(k.L)cv(12,k.L);
+      for(let c=1;c<=18;c++){const x=ws.getCell(r,c);x.font={name:A,size:10};x.border=bd;if(c>=6&&c<=11)x.numFmt=c>=10?'0.0000':'0.000'}
+      r++;
+    }
+  }
+  // sheet tổng hợp, cảnh báo
+  const s2=wb.addWorksheet('Theo_layer');s2.columns=[{width:40},{width:56},{width:16},{width:14},{width:16}];
+  s2.addRow(['File','Layer','Loại','Số đối tượng','Tổng dài (m)']).font={name:A,bold:true};
+  LAYERS.forEach(s=>s2.addRow([s.file,s.l,s.c.ten,s.n,n3(s.len/1000)]).font={name:A});
+  const s3=wb.addWorksheet('Canh_bao');s3.columns=[{width:10},{width:40},{width:90},{width:12},{width:12},{width:12}];
+  s3.addRow(['Mức','Layer','Nội dung','Handle','X','Y']).font={name:A,bold:true};
+  WARN.forEach(w=>s3.addRow([w.lv==='r'?'Kiểm tra':'Lưu ý',w.l,w.m,w.h,w.x===''?'':Math.round(w.x),w.y===''?'':Math.round(w.y)]).font={name:A});
+  const buf=await wb.xlsx.writeBuffer();
+  const name=`DBKL_B${p.pBlock}_T${String(p.pTang).replace(/[^\w.-]+/g,'-')}_dot${p.pDot}.xlsx`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  log('→ Agent Xuất Excel: '+name,'g');
+};
+onParam();
+}
+</script>
+</body>
+</html>

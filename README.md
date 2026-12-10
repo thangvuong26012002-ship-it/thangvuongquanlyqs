@@ -42,6 +42,19 @@ powershell -ExecutionPolicy Bypass -File ghi_dbkl.ps1 -File "...\HỒ SƠ THANH 
 powershell -ExecutionPolicy Bypass -File tom_tat_dot.ps1 -File "...\HỒ SƠ THANH TOÁN ĐỢT 10.xlsx"
 ```
 
+## Bóc tách bản vẽ (`boc-tach/`)
+
+Mở `…/boc-tach/`, thả file DWG vào: trang tự đọc bản vẽ ngay trong trình duyệt (WebAssembly, file không gửi đi đâu), bóc theo layer `0AL-…` và xuất Excel theo mẫu DBKL.
+
+- Bổ trụ (`0AL-BỔ TRỤ TR1/TR2`): đếm theo tiết diện, H theo cote `=cote trên - dày sàn - cote dưới`; hình > 250 mm đưa sang Cảnh báo.
+- Lanh tô, giằng tường (`0AL-LANH TÔ …`, `0AL-GIẰNG TƯỜNG …`, gộp cả layer con `.1`): chiều dài từng đoạn, tiết diện theo bảng sửa được.
+- Tường xây (`0AL-TƯỜNG …`, `0AL-XÂY n HÀNG GẠCH ĐẶC …`): chiều dài theo tim, dày lấy từ tên layer, H theo cote / `COTE +x` trong tên / số hàng gạch.
+- Chân cơ (`0AL-VÁN KHUÔN BÊ TÔNG CHÂN CƠ …`): tổng chiều dài, cần đối chiếu.
+- Chưa tự trừ giao dầm, lỗ cửa; chưa ghi tên trục. Đọc tab Cảnh báo trước khi dùng.
+- Chỉ chạy khi mở qua web (GitHub Pages), không chạy khi mở trực tiếp file HTML trên máy.
+
+Thư viện đọc DWG: `@mlightcad/libredwg-web` (GPL-3.0), xem `boc-tach/vendor/libredwg/NOTICE.md`.
+
 ## Công cụ đọc bản vẽ (`tools/`)
 
 Không cần AutoCAD. Cần Node.js 18+ và Python 3 có `openpyxl`.
