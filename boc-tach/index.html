@@ -66,7 +66,8 @@ tr.cv td{background:#2a2410;font-weight:700;color:#fde68a}
 td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
 .chip{display:inline-block;font-size:11px;border-radius:6px;padding:1px 8px}
 .chip.g{background:#052e2b;color:var(--gr)}.chip.w{background:#422006;color:var(--am)}.chip.r{background:#4c0519;color:var(--rd)}
-.sec td input{min-height:32px;padding:4px 8px;width:110px;font-family:"JetBrains Mono",monospace;font-size:13px}
+.sec{width:100%;table-layout:fixed}.sec td:first-child{white-space:normal;font-size:12px}.sec td:last-child{width:96px}
+.sec td input{min-height:32px;padding:4px 8px;width:100%;box-sizing:border-box;font-family:"JetBrains Mono",monospace;font-size:13px}
 .empty{color:var(--mu);text-align:center;padding:30px 10px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}
 .note{color:var(--mu);font-size:12px}
@@ -77,7 +78,7 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
 <body>
 <header>
   <a class="back" href="../">← Quản lý chi phí</a>
-  <div><h1>BÓC TÁCH BẢN VẼ</h1><small>Thả file DWG vào, trang tự bóc bê tông, ván khuôn, cốt thép, xây tường theo layer <span class="mono">0AL-</span> và xuất DBKL. File không rời khỏi máy bạn.</small></div>
+  <div><h1>BÓC TÁCH BẢN VẼ</h1><small>Thả file DWG vào, trang tự bóc khối lượng theo layer <span class="mono">0AL-</span> và xuất DBKL. File không rời khỏi máy bạn.</small></div>
 </header>
 
 <div class="wrap">
@@ -96,13 +97,13 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
         <label>Dày sàn trên (m)<input id="pDaySan" inputmode="decimal" value="0.16"></label>
         <label>Cao chân cơ (m)<input id="pChanCo" inputmode="decimal" value="0.2"></label>
         <label class="w">Mã BBNT công việc<input id="pBBNT" placeholder="1/NOQ/CEN/HT/4.7/LTBT/T2/BBNT"></label>
-        <label class="w" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="keepCopy" style="width:auto;min-height:0"> Không bỏ khung bản vẽ vẽ lặp</label>
+        <div class="w" style="grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu)"><input type="checkbox" id="keepCopy" style="width:18px;height:18px;min-height:0;margin:0"><label for="keepCopy">Không bỏ khung bản vẽ vẽ lặp</label></div>
         <label class="w">Cách ghi dòng chi tiết<select id="pMode"><option value="gop">Gộp cấu kiện cùng kích thước (gọn)</option><option value="tung">Mỗi cấu kiện một dòng, kèm toạ độ</option></select></label>
       </div>
       <div class="formula" id="hFormula">H = 13.95-0.16-9.95</div>
-      <p class="hint">Chiều cao bổ trụ và tường viết theo cote như trong hồ sơ. Layer tường có chữ <b>COTE +2.800</b> thì lấy H = 2.8.</p>
+      <p class="hint">Chiều cao cột, vách, tường viết theo cote như trong hồ sơ. "Dày sàn trên" dùng để trừ phần dầm, mũ cột trong sàn và làm chiều cao thành lỗ mở.</p>
     </div>
-    <div class="card" style="margin-top:14px">
+    <div class="card" id="cardThep" style="margin-top:14px" hidden>
       <h2><i>2</i>Cốt thép lanh tô, bổ trụ, giằng</h2>
       <div class="fm">
         <label>Φ thép dọc (mm)<input id="pPhiD" type="number" value="10"></label>
@@ -115,7 +116,7 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
       <p class="hint">Theo hồ sơ đợt 9: cấu kiện có cạnh nhỏ dưới 150 mm dùng 2 thanh dọc, đai chữ U (10Φ + cạnh lớn − 2 lớp BV + 10Φ); cạnh nhỏ từ 150 mm dùng 4 thanh, đai kín. Thép tính theo kích thước trung bình từng loại.</p>
     </div>
     <div class="card" style="margin-top:14px">
-      <h2><i>3</i>Tiết diện theo layer</h2>
+      <h2><i id="nSec">3</i>Tiết diện / chiều dày theo layer</h2>
       <div id="secBox"><p class="hint">Hiện ra sau khi đọc bản vẽ. Lanh tô, giằng tường lấy tiết diện ở đây (rộng×cao, mm).</p></div>
     </div>
   </aside>
@@ -132,7 +133,7 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
       <div class="kpis" id="kpis"></div>
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" data-t="tDBKL">Dòng DBKL</button>
-        <button role="tab" aria-selected="false" data-t="tThep">Cốt thép</button>
+        <button role="tab" aria-selected="false" data-t="tThep" hidden>Cốt thép</button>
         <button role="tab" aria-selected="false" data-t="tLayer">Theo layer <span id="nL"></span></button>
         <button role="tab" aria-selected="false" data-t="tWarn">Cảnh báo <span id="nWarn"></span></button>
       </div>
@@ -246,6 +247,8 @@ const readDwg=(f)=>f.arrayBuffer().then(buf=>new Promise((ok,no)=>{const id=++se
 async function handle(list){
   const fs=[...list].filter(f=>/\.dwg$/i.test(f.name));
   if(!fs.length){log('Chưa có file .dwg nào trong mục vừa thả.','w');return}
+  if(FILES.length)log(`Bỏ kết quả bản vẽ trước (${FILES.map(f=>f.name).join('; ')}), chỉ bóc bản vẽ vừa thả.`);
+  FILES=[];
   for(const f of fs){
     log('→ Agent Đọc bản vẽ: '+f.name);
     try{
@@ -325,7 +328,7 @@ function build(){
   codes.forEach(cd=>{if(!SEC[cd])SEC[cd]=DEF_SEC[cd]||secFromName(cd,'lanhto')||'080x200'});
   const skind={};[...G.dam,...G.san,...G.vach,...G.vksan,...G.vkthanh,...G.btday].forEach(o=>{skind[o.c.code]=o.c.k;if(SEC[o.c.code]==null||SEC[o.c.code]===''){const v=secFromName(o.l,o.c.k)||(o.c.k==='san'?String(Math.round(num(p.pDaySan)*1000)):'');if(v)SEC[o.c.code]=v}});
   Object.keys(skind).sort().forEach(cd=>codes.push(cd));
-  $('#secBox').innerHTML=codes.length?`<table class="sec"><tbody>${codes.map(cd=>`<tr><td>${esc(cd)}</td><td><input data-c="${esc(cd)}" value="${esc(SEC[cd]??'')}" placeholder="${['dam','lanhto','giang'].includes(skind[cd])||!skind[cd]?'rộng x cao':'dày / cao mm'}" aria-label="Tiết diện ${esc(cd)}"></td><td class="note">${esc(KNAME[skind[cd]]||'')}</td></tr>`).join('')}</tbody></table><p class="hint">Lanh tô, giằng, dầm ghi rộng×cao mm (vd 300x500). Sàn, vách ghi chiều dày mm. Lấy sẵn từ tên layer nếu tên có số; lanh tô mặc định theo hồ sơ đợt 9.</p>`:'<p class="hint">Bản vẽ không có cấu kiện cần nhập tiết diện.</p>';
+  $('#secBox').innerHTML=codes.length?`<table class="sec"><tbody>${codes.map(cd=>`<tr><td title="${esc(KNAME[skind[cd]]||'')}">${esc(cd)}</td><td><input data-c="${esc(cd)}" value="${esc(SEC[cd]??'')}" placeholder="${['dam','lanhto','giang'].includes(skind[cd])||!skind[cd]?'rộng x cao':'dày / cao mm'}" aria-label="Tiết diện ${esc(cd)}"></td></tr>`).join('')}</tbody></table><p class="hint">Lanh tô, giằng, dầm ghi rộng×cao mm (vd 300x500). Sàn, vách ghi chiều dày mm. Lấy sẵn từ tên layer nếu tên có số; lanh tô mặc định theo hồ sơ đợt 9.</p>`:'<p class="hint">Bản vẽ không có cấu kiện cần nhập tiết diện.</p>';
   const secOf=cd=>{const s=SEC[cd]||'080x200';return{s,w:num(s.split('x')[0]),h:num(s.split('x')[1])}};
 
   // mặt bổ trụ áp vào tường: trừ ván khuôn đúng chiều dày tường áp vào (như "-0.2*2-0.08")
@@ -535,7 +538,12 @@ document.addEventListener('input',e=>{const t=e.target;if(t.matches('#secBox inp
 const fx=f=>'='+String(f).replace(/\{r\}/g,'').replace(/\{T:[^}]*\}/g,'');
 function render(){
   $('#res').hidden=false;
-  $('#kpis').innerHTML=[['Bê tông',fmt(KPI.bt,3)+' m³','mọi cấu kiện'],['Ván khuôn',fmt(KPI.vk,2)+' m²','mọi cấu kiện'],['Cốt thép',fmt(KPI.thep,1)+' kg','lanh tô, bổ trụ, giằng'],['Xây tường',fmt(KPI.xay,3)+' m³','chưa trừ giao'],['Dòng DBKL',ROWS.length,ROWS.filter(r=>r.t==='cv').length+' công việc']].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('');
+  const hasHT=THEP.length>0,cvs=ROWS.filter(r=>r.t==='cv');
+  $('#cardThep').hidden=!hasHT;$('#nSec').textContent=hasHT?'3':'2';
+  const tb=document.querySelector('button[data-t="tThep"]');tb.hidden=!hasHT;if(!hasHT&&tb.getAttribute('aria-selected')==='true')document.querySelector('button[data-t="tDBKL"]').click();
+  const kp=[['Bê tông',fmt(KPI.bt,3)+' m³',cvs.filter(c=>/^Bê tông/.test(c.C)).length+' công việc',KPI.bt],['Ván khuôn',fmt(KPI.vk,2)+' m²',cvs.filter(c=>/ván khuôn/i.test(c.C)).length+' công việc',KPI.vk],['Cốt thép',fmt(KPI.thep,1)+' kg','lanh tô, bổ trụ, giằng',KPI.thep],['Xây tường',fmt(KPI.xay,3)+' m³','chưa trừ giao',KPI.xay]].filter(k=>k[3]);
+  kp.push(['Dòng DBKL',ROWS.length,cvs.length+' công việc']);
+  $('#kpis').innerHTML=kp.map(k=>`<div class="kpi"><span>${k[0]}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('');
   const sh=(r,c,d=3)=>r[c+'f']?`<td class="num" title="${esc(fx(r[c+'f']))}">${fmt(r[c],d)}</td>`:`<td class="num">${fmt(r[c],d)}</td>`;
   const st=Math.max(1,num(P().pSoTang)||1);
   $('#tbD').innerHTML=ROWS.length?ROWS.map(r=>r.t==='cv'?`<tr class="cv"><td>${r.A}</td><td style="white-space:normal;min-width:260px">${esc(r.C)}</td><td>${esc(r.D)}</td><td></td><td></td><td></td><td></td><td></td><td class="num">${fmt(r.J,4)}</td><td class="num">${fmt(r.K,4)}</td><td></td></tr>`
