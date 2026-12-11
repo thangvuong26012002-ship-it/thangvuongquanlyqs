@@ -96,6 +96,7 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
         <label>Dày sàn trên (m)<input id="pDaySan" inputmode="decimal" value="0.16"></label>
         <label>Cao chân cơ (m)<input id="pChanCo" inputmode="decimal" value="0.2"></label>
         <label class="w">Mã BBNT công việc<input id="pBBNT" placeholder="1/NOQ/CEN/HT/4.7/LTBT/T2/BBNT"></label>
+        <label class="w" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="keepCopy" style="width:auto;min-height:0"> Không bỏ khung bản vẽ vẽ lặp</label>
         <label class="w">Cách ghi dòng chi tiết<select id="pMode"><option value="gop">Gộp cấu kiện cùng kích thước (gọn)</option><option value="tung">Mỗi cấu kiện một dòng, kèm toạ độ</option></select></label>
       </div>
       <div class="formula" id="hFormula">H = 13.95-0.16-9.95</div>
@@ -122,7 +123,7 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
   <main>
     <div class="drop" id="drop">
       <b>Thả bản vẽ DWG vào đây</b>
-      <p>Bản vẽ hoàn công đã tách layer <span class="mono">0AL-…</span> (bổ trụ, lanh tô, giằng tường, tường xây, chân cơ). Trang tự ra bê tông, ván khuôn, cốt thép, xây tường. Thả được nhiều file.</p>
+      <p>Bản vẽ bất kỳ. Layer <span class="mono">0AL-…</span> tự nhận theo tên (cột, vách, dầm, sàn, bổ trụ, lanh tô, giằng, tường, chân cơ); layer khác chọn loại ở tab “Theo layer”. Thả được nhiều file.</p>
       <span class="btn pri file">📂 Chọn file DWG<input type="file" id="inFile" accept=".dwg" multiple></span>
       <div class="log" id="log" aria-live="polite"><div><time>--:--:--</time>Sẵn sàng.</div></div>
     </div>
@@ -132,7 +133,7 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" data-t="tDBKL">Dòng DBKL</button>
         <button role="tab" aria-selected="false" data-t="tThep">Cốt thép</button>
-        <button role="tab" aria-selected="false" data-t="tLayer">Theo layer</button>
+        <button role="tab" aria-selected="false" data-t="tLayer">Theo layer <span id="nL"></span></button>
         <button role="tab" aria-selected="false" data-t="tWarn">Cảnh báo <span id="nWarn"></span></button>
       </div>
       <div class="pane on" id="tDBKL">
@@ -143,7 +144,7 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
         </div>
       </div>
       <div class="pane" id="tThep"><div class="scroll"><table><thead><tr><th>Cấu kiện</th><th>Số</th><th class="num">C</th><th class="num">D</th><th class="num">E</th><th class="num">ĐK</th><th class="num">Dài 1 thanh</th><th class="num">Số thanh</th><th class="num">Mối nối</th><th class="num">Tổng dài (m)</th><th class="num">kg / 1 CK</th></tr></thead><tbody id="tbT"></tbody></table></div><p class="note" style="margin-top:8px">Excel có thêm sheet <b>DBKL-THÉP LT-BT</b> đúng cột như hồ sơ (C–F hình dạng, G ĐK, L mối nối, M = 40Φ, Q–AC kg theo đường kính). Dòng cốt thép bên DBKL lấy kg từ cột AD của sheet này.</p></div>
-      <div class="pane" id="tLayer"><div class="scroll"><table><thead><tr><th>File</th><th>Layer</th><th>Loại</th><th class="num">Số đối tượng</th><th class="num">Tổng dài đo (m)</th><th class="num">Ghi trên BV</th><th>Đưa vào DBKL</th></tr></thead><tbody id="tbL"></tbody></table></div></div>
+      <div class="pane" id="tLayer"><p class="note" style="margin:0 0 8px">Chọn loại cấu kiện cho từng layer; trang nhớ lựa chọn cho các lần sau. Layer <span class="mono">0AL-</span> tự nhận theo tên; layer khác mặc định không bóc. <label style="display:inline-flex;gap:6px;align-items:center;margin-left:8px"><input type="checkbox" id="allL"> Hiện mọi layer</label></p><div class="scroll"><table><thead><tr><th>File</th><th>Layer</th><th>Bóc như</th><th class="num">Số đối tượng</th><th class="num">Tổng dài đo (m)</th><th class="num">Ghi trên BV</th><th>Đưa vào DBKL</th></tr></thead><tbody id="tbL"></tbody></table></div></div>
       <div class="pane" id="tWarn"><div class="scroll"><table><thead><tr><th>Mức</th><th>Layer</th><th>Nội dung</th><th>Handle</th><th class="num">X</th><th class="num">Y</th></tr></thead><tbody id="tbW"></tbody></table></div></div>
     </div>
   </main>
@@ -169,14 +170,40 @@ function onParam(){const p=P();try{localStorage.setItem('bocTach',JSON.stringify
 IDS.forEach(i=>$('#'+i).addEventListener('input',onParam));onParam;
 
 /* ---------- phân loại layer ---------- */
+// Layer "0AL-…" tự nhận theo tên; layer khác chỉ bóc khi người dùng chọn loại ở tab "Theo layer".
 const U=s=>s.normalize('NFC').toUpperCase();
-function classify(L){const u=U(L);
-  if(/BỔ TRỤ/.test(u))return{k:'botru',code:(u.match(/TR\s*\d+/)||['TR'])[0].replace(/\s/g,''),ten:'Bổ trụ'};
-  if(/LANH TÔ/.test(u))return{k:'lanhto',code:u.replace(/^0AL-LANH TÔ\s*/,'').trim()||'LT',ten:'Lanh tô'};
-  if(/GIẰNG TƯỜNG/.test(u))return{k:'giang',code:u.replace(/^0AL-GIẰNG TƯỜNG\s*/,'').trim()||'GT',ten:'Giằng tường'};
-  if(/CHÂN CƠ/.test(u))return{k:'chanco',day:+(u.match(/(\d+)\s*MM/)||[0,80])[1],ten:'Chân cơ'};
-  if(/TƯỜNG|XÂY/.test(u)){const d=+(u.match(/(\d+)\s*MM/)||[0,0])[1];const c=u.match(/COTE\s*\+?\s*(\d+[.,]\d+)/);const hg=u.match(/(\d)\s*HÀNG GẠCH/);return{k:'tuong',day:d,cote:c?num(c[1]):null,hang:hg?+hg[1]:0,ten:hg?'Gạch đặc treo tường':'Tường xây'}}
-  return{k:'khac',ten:'Khác'}}
+const KINDS=[['auto','Tự nhận'],['bo','Bỏ qua'],['cot','Cột'],['vach','Vách'],['dam','Dầm'],['san','Sàn'],['botru','Bổ trụ'],['lanhto','Lanh tô'],['giang','Giằng tường'],['tuong','Tường xây'],['chanco','Chân cơ'],['vksan','VK đáy sàn (diện tích)'],['vkthanh','VK thành (dài × cao)'],['btday','Bê tông (diện tích × dày)'],['truvk','Trừ chiếm chỗ (diện tích)'],['lomo','Lỗ mở sàn'],['tudo','Tự đo (kín → m², hở → m)'],['dai','Đo chiều dài (m)'],['dien','Đo diện tích (m²)'],['dem','Đếm (cái)']];
+const KNAME=Object.fromEntries(KINDS);
+let MAP={};try{MAP=JSON.parse(localStorage.getItem('bocTachMap')||'{}')}catch(e){}
+function guess(u){
+  if(/BỔ TRỤ/.test(u))return'botru';if(/LANH TÔ/.test(u))return'lanhto';if(/GIẰNG TƯỜNG/.test(u))return'giang';if(/CHÂN CƠ/.test(u))return'chanco';
+  if(/CHIẾM CHỖ/.test(u))return'truvk';if(/LỖ MỞ/.test(u))return'lomo';
+  if(/VÁN KHUÔN/.test(u))return /MŨ CỘT|BIÊN|GIẬT CẤP|THÀNH/.test(u)||!/SÀN/.test(u)?'vkthanh':'vksan';
+  if(/BÊ TÔNG/.test(u)&&/\d{2,4}\s*(MM)?\s*$/.test(u))return'btday';
+  if(/(^|[^A-ZÀ-Ỹ])(VÁCH|VACH|SHEAR ?WALL)([^A-ZÀ-Ỹ]|$)|TƯỜNG VÂY/.test(u))return'vach';
+  if(/TƯỜNG|XÂY/.test(u))return'tuong';
+  if(/(^|[^A-ZÀ-Ỹ])(DẦM|DAM|BEAM|GIẰNG MÓNG)([^A-ZÀ-Ỹ]|$)/.test(u))return'dam';
+  if(/(^|[^A-ZÀ-Ỹ])(SÀN|SAN|SLAB)([^A-ZÀ-Ỹ]|$)/.test(u))return'san';
+  if(/(^|[^A-ZÀ-Ỹ])(CỘT|COT|COLUMN|COL)([^A-ZÀ-Ỹ]|$)/.test(u))return'cot';
+  return'';}
+const CLS={};
+function classify(L){if(CLS[L])return CLS[L];const u=U(L),mark=/^0AL-/.test(u),g=guess(u);
+  let k=MAP[L]&&MAP[L]!=='auto'?MAP[L]:mark?(g||'tudo'):'bo';
+  const code=u.replace(/^0AL-/,'').trim();
+  let c;
+  if(k==='botru')c={k,code:(u.match(/TR\s*\d+/)||['TR'])[0].replace(/\s/g,''),ten:'Bổ trụ'};
+  else if(k==='lanhto')c={k,code:u.replace(/^0AL-LANH TÔ\s*/,'').trim()||'LT',ten:'Lanh tô'};
+  else if(k==='giang')c={k,code:u.replace(/^0AL-GIẰNG TƯỜNG\s*/,'').trim()||'GT',ten:'Giằng tường'};
+  else if(k==='chanco')c={k,day:+(u.match(/(\d+)\s*MM/)||[0,80])[1],ten:'Chân cơ'};
+  else if(k==='tuong'){const d=+(u.match(/(\d+)\s*MM/)||[0,0])[1];const cc=u.match(/COTE\s*\+?\s*(\d+[.,]\d+)/);const hg=u.match(/(\d)\s*HÀNG GẠCH/);c={k,day:d,cote:cc?num(cc[1]):null,hang:hg?+hg[1]:0,ten:hg?'Gạch đặc treo tường':'Tường xây'}}
+  else c={k,code,ten:KNAME[k]||'Khác'};
+  c.mark=mark;c.goiY=g;return CLS[L]=c}
+// tiết diện / chiều dày đọc từ tên layer: "DẦM 300X500", "D30x50", "SÀN DÀY 160MM"
+function secFromName(L,k){const u=U(L);
+  if(k==='dam'||k==='lanhto'||k==='giang'){const m=u.match(/(\d{2,4})\s*[X×*]\s*(\d{2,4})/);if(!m)return'';let a=+m[1],b=+m[2];if(a<100&&b<100){a*=10;b*=10}return pad3(a)+'x'+pad3(b)}
+  if(['vksan','vkthanh','btday'].includes(k)){const m=u.match(/(\d{2,4})\s*(MM)?\s*$/);return m?String(+m[1]):''}
+  if(k==='san'||k==='vach'){const m=u.match(/(?:DÀY|HS\s*=?|T\s*=)\s*(\d{2,4})/)||u.match(/(\d{2,4})\s*MM/);return m?String(+m[1]):''}
+  return''}
 const DEF_SEC={'LT-01':'080x200','LT-01.1':'080x150','LT-02':'200x200','LT-PCCC':'200x100','LT-MẶT NẠ':'200x100','GT-01':'080x200','GT-02':'150x200'};
 let SEC={};try{SEC=JSON.parse(localStorage.getItem('bocTachSec')||'{}')}catch(e){}
 
@@ -185,6 +212,28 @@ function plen(v,closed){let s=0;for(let i=1;i<v.length;i++)s+=Math.hypot(v[i][0]
 function bbox(v){const xs=v.map(p=>p[0]),ys=v.map(p=>p[1]);return{w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys),cx:(Math.max(...xs)+Math.min(...xs))/2,cy:(Math.max(...ys)+Math.min(...ys))/2}}
 const r5=x=>Math.round(x/5)*5;
 const pad3=x=>String(Math.round(x)).padStart(3,'0');
+
+const AREA_K=new Set(['vksan','btday','truvk','lomo','san','dien','tudo','cot']);
+/* ---------- khung bản vẽ lặp ----------
+   Một mặt bằng thường được vẽ lại ở khung khác (tờ ≤4 m / 4–8 m, tờ tổng). Tìm véc-tơ dời chung cho nhiều layer,
+   lớn hơn nửa phạm vi bản vẽ, rồi bỏ bản sao để không cộng hai lần. */
+function findCopies(items,cls){
+  const idx=[];items.forEach((it,i)=>{if(it.v.length>=2&&cls(it.l).k!=='bo')idx.push(i)});
+  if(idx.length<6)return{drop:new Set(),vec:[]};
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  const info=idx.map(i=>{const v=items[i].v;let a=Infinity,b=Infinity;v.forEach(q=>{a=Math.min(a,q[0]);b=Math.min(b,q[1]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+    const sig=items[i].l+'|'+v.map(q=>Math.round((q[0]-a)/5)+','+Math.round((q[1]-b)/5)).sort().join(';');return{i,sig,a,b}});
+  const W=x1-x0,H=y1-y0,bySig=new Map();info.forEach(o=>{bySig.has(o.sig)||bySig.set(o.sig,[]);bySig.get(o.sig).push(o)});
+  const vec=new Map();
+  for(const [sig,l] of bySig){if(l.length<2||l.length>12)continue;const lay=sig.split('|')[0];
+    for(let p=0;p<l.length;p++)for(let q=0;q<l.length;q++){if(p===q)continue;const dx=Math.round((l[q].a-l[p].a)/100)*100,dy=Math.round((l[q].b-l[p].b)/100)*100;
+      if(dx<0||(dx===0&&dy<=0))continue;if(Math.abs(dx)<W/2&&Math.abs(dy)<H/2)continue;
+      const k=dx+','+dy;vec.has(k)||vec.set(k,{dx,dy,lay:new Set(),sg:new Set(),n:0});const e=vec.get(k);e.lay.add(lay);e.sg.add(sig);e.n++}}
+  const good=[...vec.values()].filter(e=>e.lay.size>=3||(e.lay.size>=1&&e.sg.size>=3)).sort((a,b)=>b.n-a.n);
+  const drop=new Set();
+  for(const e of good)for(const [,l] of bySig)for(const o of l){if(drop.has(o.i))continue;
+    if(l.some(r=>r!==o&&!drop.has(r.i)&&Math.abs(o.a-r.a-e.dx)<150&&Math.abs(o.b-r.b-e.dy)<150))drop.add(o.i)}
+  return{drop,vec:good}}
 
 /* ---------- đọc file ---------- */
 let FILES=[];
@@ -201,16 +250,15 @@ async function handle(list){
     log('→ Agent Đọc bản vẽ: '+f.name);
     try{
       const r=await readDwg(f);
-      const n=r.items.length;
-      log(`✓ Đọc xong ${r.total.toLocaleString('vi-VN')} đối tượng trong ${(r.ms/1000).toFixed(1)} giây; ${n} đối tượng trên layer 0AL-.`,'g');
-      if(!n)log('⚠ Bản vẽ không có layer 0AL-… nên chưa bóc tự động được. Cần đánh dấu cấu kiện bằng layer 0AL- như bản vẽ 30.','w');
+      const n=r.items.filter(x=>/^0AL-/i.test(x.l)).length;
+      log(`✓ Đọc xong ${r.total.toLocaleString('vi-VN')} đối tượng trong ${(r.ms/1000).toFixed(1)} giây; ${Object.keys(r.layers||{}).length} layer, ${n} đối tượng trên layer 0AL-.`,'g');
       FILES=FILES.filter(x=>x.name!==r.name);FILES.push({name:r.name,base:r.name.replace(/\.dwg$/i,''),items:r.items,texts:r.texts||[]});
     }catch(err){log('✗ '+f.name+': '+err.message,'r')}
   }
   if(FILES.length){log('→ Agent Đo bóc: gom theo layer, đo kích thước…');build();
     if(ROWS.length)log('✓ Đã tạo dòng DBKL. Kiểm tra tab "Cảnh báo" trước khi dùng.','g');
-    else{const lk=LAYERS.filter(x=>x.c.k==='khac');
-      log(lk.length?`⚠ Có đối tượng trên ${lk.length} layer 0AL- nhưng chưa layer nào khớp quy tắc bóc (bổ trụ, lanh tô, giằng, tường, chân cơ): ${lk.slice(0,6).map(x=>x.l).join('; ')}${lk.length>6?'…':''}. Xem tab "Theo layer".`:'⚠ Chưa có cấu kiện nào để bóc.','w');
+    else{      const gy=LAYERS.filter(x=>x.c.goiY).slice(0,6).map(x=>x.l);
+      log(`⚠ Bản vẽ không có layer 0AL- nên chưa biết bóc layer nào. Mở tab "Theo layer", chọn loại (cột, vách, dầm, sàn, tường…) cho layer cần bóc${gy.length?'; layer tên giống cấu kiện: '+gy.join('; '):''}.`,'w');
       document.querySelector('button[data-t="tLayer"]').click()}}
 }
 $('#inFile').addEventListener('change',e=>{handle(e.target.files);e.target.value=''});
@@ -229,15 +277,29 @@ const LBL=t=>{const m=String(t).replace(',','.').match(/^\s*([\d.]+)\s*(m2|m²|m
 
 function build(){
   const p=P(),mode=p.pMode,hx=hExpr(p),soTang=Math.max(1,num(p.pSoTang)||1),hVal=num(p.pCoteTren)-num(p.pDaySan)-num(p.pCoteDuoi);
-  const G={botru:[],lanhto:[],giang:[],tuong:[],chanco:[]};LAYERS=[];WARN=[];
+  for(const k in CLS)delete CLS[k];
+  const G={botru:[],lanhto:[],giang:[],tuong:[],chanco:[],cot:[],vach:[],dam:[],san:[],vksan:[],vkthanh:[],btday:[],truvk:[],lomo:[],tudo:[],dai:[],dien:[],dem:[]};const seen=new Set();let ndup=0;LAYERS=[];WARN=[];
   const layerStat={};
   for(const F of FILES){
-    for(const it of F.items){
+    const cp=findCopies(F.items,classify);
+    if(cp.drop.size)WARN.push({lv:'r',l:F.base,m:`Bỏ ${cp.drop.size} đối tượng nằm ở khung bản vẽ vẽ lặp (dời ${cp.vec.map(e=>`${fmt(e.dx/1000,1)} m; ${fmt(e.dy/1000,1)} m`).join(' / ')}). Nếu khung đó là phần khác thật thì chọn "Không bỏ khung lặp"`,h:'',x:'',y:''});
+    const noDrop=$('#keepCopy')?.checked;
+    for(const [ii,it] of F.items.entries()){
+      if(!noDrop&&cp.drop.has(ii))continue;
       const c=classify(it.l);const key=F.name+'|'+it.l;
       const st=layerStat[key]||(layerStat[key]={file:F.base,l:it.l,c,n:0,len:0,lbl:[]});
+      if(it.ins!=null){st.n++;if(c.k==='dem')G.dem.push({file:F,l:it.l,c,h:it.h,len:0,area:0,b:{cx:it.v[0][0],cy:it.v[0][1],w:0,h:0},v:it.v,blk:it.ins});continue}
       if(it.v.length<2)continue;
+      if(c.k!=='bo'){const kk=it.l+'|'+it.v.map(q=>Math.round(q[0])+','+Math.round(q[1])).sort().join(';');if(seen.has(kk)){ndup++;continue}seen.add(kk)}
       const L=plen(it.v,it.c);st.n++;st.len+=L;
+      if(c.k==='bo')continue;
       const b=bbox(it.v);const o={file:F,l:it.l,c,h:it.h,len:L,b,v:it.v};
+      o.closed=it.c||(it.v.length>3&&Math.hypot(it.v[0][0]-it.v.at(-1)[0],it.v[0][1]-it.v.at(-1)[1])<1);
+      if(!o.closed&&it.v.length>=3&&AREA_K.has(c.k)){o.closed=true;o.autoClose=true;o.len=plen(it.v,true);st.len+=o.len-L}
+      o.area=o.closed?Math.abs(it.v.reduce((s,q,i)=>{const n=it.v[(i+1)%it.v.length];return s+q[0]*n[1]-n[0]*q[1]},0))/2:0;
+      o.rect=o.closed&&(it.v.length===4||it.v.length===5)&&Math.abs(o.area-b.w*b.h)<Math.max(1,b.w*b.h*0.02);
+      if(o.closed)st.area=(st.area||0)+o.area;
+      if(c.k==='dam'&&o.rect){o.len=Math.max(b.w,b.h);o.wid=r5(Math.min(b.w,b.h))}
       if(c.k==='botru'){
         if(it.v.length<4||it.v.length>5)WARN.push({lv:'w',l:it.l,m:`Hình có ${it.v.length} đỉnh, không phải chữ nhật: bỏ qua`,h:it.h,x:b.cx,y:b.cy});
         else{const a=r5(Math.min(b.w,b.h)),bb=r5(Math.max(b.w,b.h));o.sec=pad3(a)+'x'+pad3(bb);o.a=a;o.bb=bb;
@@ -250,12 +312,20 @@ function build(){
     for(const t of (F.texts||[])){const st=layerStat[F.name+'|'+t.l];if(!st)continue;const x=LBL(t.t);if(x)st.lbl.push(x);
       const kk=U(t.t).match(/(\d+)\s*X\s*(\d+)\s*MM/);if(kk&&classify(t.l).k==='chanco')st.kt=[+kk[1],+kk[2]]}
   }
-  LAYERS=Object.values(layerStat).sort((a,b)=>a.l.localeCompare(b.l,'vi'));
-  LAYERS.forEach(s=>{const m=s.lbl.find(x=>x.u==='m');if(m&&s.c.k!=='chanco'&&s.c.k!=='botru'&&s.len&&Math.abs(m.v-s.len/1000)>Math.max(0.05,m.v*0.01))WARN.push({lv:'r',l:s.l,m:`Nhãn trên bản vẽ ghi ${fmt(m.v)} m nhưng đo được ${fmt(s.len/1000)} m: có đối tượng thiếu hoặc thừa trên layer`,h:'',x:'',y:''})});
+  LAYERS=Object.values(layerStat).sort((a,b)=>(b.c.mark-a.c.mark)||((b.c.k!=='bo')-(a.c.k!=='bo'))||b.n-a.n||a.l.localeCompare(b.l,'vi'));
+  if(ndup)WARN.push({lv:'w',l:'Tất cả',m:`Bỏ ${ndup} đối tượng vẽ chồng trùng khít lên nhau (cùng layer, cùng toạ độ) để không tính hai lần`,h:'',x:'',y:''});
+  LAYERS.forEach(s=>{if(s.c.k==='bo'||s.c.k==='chanco'||s.c.k==='botru')return;
+    const ms=[...new Set(s.lbl.filter(x=>x.u==='m').map(x=>x.v))],as=[...new Set(s.lbl.filter(x=>x.u==='m2').map(x=>x.v))];
+    const sumM=ms.reduce((a,b)=>a+b,0),sumA=as.reduce((a,b)=>a+b,0),gL=s.len/1000,gA=(s.area||0)/1e6;
+    if(ms.length&&s.len&&Math.abs(sumM-gL)>Math.max(0.05,sumM*0.01))WARN.push({lv:'r',l:s.l,m:`Nhãn trên bản vẽ ghi ${ms.map(x=>fmt(x)).join(' + ')} m nhưng đo được ${fmt(gL)} m: kiểm tra đối tượng thiếu, thừa hoặc vẽ lặp ở khung khác`,h:'',x:'',y:''});
+    if(as.length&&gA&&Math.abs(sumA-gA)>Math.max(0.05,sumA*0.01))WARN.push({lv:'r',l:s.l,m:`Nhãn trên bản vẽ ghi ${as.map(x=>fmt(x)).join(' + ')} m² nhưng đo được ${fmt(gA)} m²: kiểm tra đối tượng thiếu, thừa hoặc vẽ lặp ở khung khác`,h:'',x:'',y:''});
+  });
   // bảng tiết diện cho lanh tô/giằng
   const codes=[...new Set([...G.lanhto,...G.giang].map(o=>o.c.code))].sort();
-  codes.forEach(cd=>{if(!SEC[cd])SEC[cd]=DEF_SEC[cd]||'080x200'});
-  $('#secBox').innerHTML=codes.length?`<table class="sec"><tbody>${codes.map(cd=>`<tr><td>${esc(cd)}</td><td><input data-c="${esc(cd)}" value="${esc(SEC[cd])}" aria-label="Tiết diện ${esc(cd)}"></td></tr>`).join('')}</tbody></table><p class="hint">Mặc định lấy theo hồ sơ đợt 9 (LT-01 080x200, LT-01.1 080x150, LT-02 200x200, GT-01 080x200). Lanh tô qua tường 200 có thể là 190x200, 280x200: sửa ở dòng chi tiết trong Excel.</p>`:'<p class="hint">Bản vẽ không có lanh tô, giằng tường.</p>';
+  codes.forEach(cd=>{if(!SEC[cd])SEC[cd]=DEF_SEC[cd]||secFromName(cd,'lanhto')||'080x200'});
+  const skind={};[...G.dam,...G.san,...G.vach,...G.vksan,...G.vkthanh,...G.btday].forEach(o=>{skind[o.c.code]=o.c.k;if(SEC[o.c.code]==null||SEC[o.c.code]===''){const v=secFromName(o.l,o.c.k)||(o.c.k==='san'?String(Math.round(num(p.pDaySan)*1000)):'');if(v)SEC[o.c.code]=v}});
+  Object.keys(skind).sort().forEach(cd=>codes.push(cd));
+  $('#secBox').innerHTML=codes.length?`<table class="sec"><tbody>${codes.map(cd=>`<tr><td>${esc(cd)}</td><td><input data-c="${esc(cd)}" value="${esc(SEC[cd]??'')}" placeholder="${['dam','lanhto','giang'].includes(skind[cd])||!skind[cd]?'rộng x cao':'dày / cao mm'}" aria-label="Tiết diện ${esc(cd)}"></td><td class="note">${esc(KNAME[skind[cd]]||'')}</td></tr>`).join('')}</tbody></table><p class="hint">Lanh tô, giằng, dầm ghi rộng×cao mm (vd 300x500). Sàn, vách ghi chiều dày mm. Lấy sẵn từ tên layer nếu tên có số; lanh tô mặc định theo hồ sơ đợt 9.</p>`:'<p class="hint">Bản vẽ không có cấu kiện cần nhập tiết diện.</p>';
   const secOf=cd=>{const s=SEC[cd]||'080x200';return{s,w:num(s.split('x')[0]),h:num(s.split('x')[1])}};
 
   // mặt bổ trụ áp vào tường: trừ ván khuôn đúng chiều dày tường áp vào (như "-0.2*2-0.08")
@@ -288,6 +358,72 @@ function build(){
   const LEFT='LEFT(D{r},3)/1000',RIGHT='RIGHT(D{r},3)/1000',HX=hx.replace(/^=/,'');
   const lenKey=o=>o.c.code+'|'+String(Math.round(o.len)).padStart(6,'0');
   const T=`tầng ${p.pTang}`;
+
+  /* 0. Kết cấu: cột, vách, dầm, sàn (theo cẩm nang DBKL-KC) */
+  const hs=num(p.pDaySan)||0;
+  const byLayer=l=>{const g=new Map();l.forEach(o=>{g.has(o.l)||g.set(o.l,[]);g.get(o.l).push(o)});return [...g.entries()].sort((a,b)=>a[0].localeCompare(b[0],'vi'))};
+  const ar=x=>Math.round(x/1e6*1000)/1000;   // mm² → m², 3 số lẻ
+  const thk=cd=>num(SEC[cd]);                // mm
+  const damSec=(o)=>{const s=String(SEC[o.c.code]||'');const m=s.match(/(\d+)\s*x\s*(\d+)/i);if(m)return{s:pad3(+m[1])+'x'+pad3(+m[2]),w:+m[1],h:+m[2]};return{s:o.wid?pad3(o.wid)+'x000':'',w:o.wid||0,h:0}};
+  const cotList=G.cot.filter(o=>{if(!o.closed){WARN.push({lv:'w',l:o.l,m:'Cột phải là hình kín: bỏ qua đường hở',h:o.h,x:o.b.cx,y:o.b.cy});return false}return true});
+  const vachL=byLayer(G.vach),cotL=byLayer(cotList),damL=byLayer(G.dam),sanL=byLayer(G.san.filter(o=>{if(!o.closed){WARN.push({lv:'w',l:o.l,m:'Sàn phải vẽ bằng đường kín để lấy diện tích: bỏ qua đường hở',h:o.h,x:o.b.cx,y:o.b.cy});return false}return true}));
+  const cotRow=(o,n,vk)=>{if(o.rect){const a=r5(Math.min(o.b.w,o.b.h)),b=r5(Math.max(o.b.w,o.b.h));const F=a/1000,Gg=b/1000;
+      return{C:`Cột ${o.c.code}`,D:pad3(a)+'x'+pad3(b),E:n,F,Ff:LEFT,G:Gg,Gf:RIGHT,H:hVal,Hf:HX,Jf:vk?'(F{r}*2+G{r}*2)*H{r}+I{r}*H{r}':undefined,Jv:vk?(F*2+Gg*2)*hVal:F*Gg*hVal}}
+    const per=Math.round(o.len)/1000,A=ar(o.area);
+    return vk?{C:`Cột ${o.c.code} (hình đa giác, chu vi)`,E:n,F:per,H:hVal,Hf:HX,Jv:per*hVal}:{C:`Cột ${o.c.code} (hình đa giác, diện tích)`,E:n,H:hVal,Hf:HX,I:A,Jv:A*hVal}};
+  const cotKey=o=>o.rect?pad3(r5(Math.min(o.b.w,o.b.h)))+'x'+pad3(r5(Math.max(o.b.w,o.b.h))):'P'+Math.round(o.area/1e4);
+  const vachRow=(o,n,vk)=>{const t=thk(o.c.code)/1000;
+    if(o.closed){const per=Math.round(o.len)/1000,A=ar(o.area);return vk?{C:`Vách ${o.c.code} (chu vi)`,E:n,F:per,H:hVal,Hf:HX,Jv:per*hVal}:{C:`Vách ${o.c.code}`,E:n,H:hVal,Hf:HX,I:A,Jv:A*hVal}}
+    const F=Math.round(o.len)/1000;return vk?{C:`Vách ${o.c.code} (2 mặt)`,D:t?String(t*1000):'',E:n,F,H:hVal,Hf:HX,Jf:'F{r}*H{r}*2',Jv:F*hVal*2}:{C:`Vách ${o.c.code}`,D:t?String(t*1000):'',E:n,F,G:t,H:hVal,Hf:HX,Jv:F*t*hVal}};
+  const vachKey=o=>(o.closed?'P'+Math.round(o.area/1e4):'L')+String(Math.round(o.len)).padStart(7,'0');
+  if(cotL.length||vachL.length){
+    work('Ván khuôn cột, vách','100m2',100);
+    cotL.forEach(([L,l])=>muc(`Cột ${l[0].c.code} ${T}`,l,m=>groupRows(m,l,cotKey,(o,n)=>cotRow(o,n,true))));
+    vachL.forEach(([L,l])=>muc(`Vách ${l[0].c.code} ${T}`,l,m=>groupRows(m,l,vachKey,(o,n)=>vachRow(o,n,true))));
+    work('Bê tông cột, vách','m3',1);
+    cotL.forEach(([L,l])=>muc(`Cột ${l[0].c.code} ${T}`,l,m=>groupRows(m,l,cotKey,(o,n)=>cotRow(o,n,false))));
+    vachL.forEach(([L,l])=>muc(`Vách ${l[0].c.code} ${T}`,l,m=>groupRows(m,l,vachKey,(o,n)=>vachRow(o,n,false))));
+    WARN.push({lv:'w',l:'Cột, vách',m:'Chiều cao lấy theo cote tầng. Chưa có dòng "Trừ giao dầm" dưới mỗi cột, vách (E âm, H = cao dầm − dày sàn, I = rộng dầm): cần thêm theo mẫu hồ sơ. Ván khuôn cột ≤4 m và 4–8 m là hai công việc khác nhau',h:'',x:'',y:''});
+    vachL.forEach(([L,l])=>{if(l.some(o=>!o.closed)&&!thk(l[0].c.code))WARN.push({lv:'r',l:L,m:'Chưa có chiều dày vách: nhập ở ô "Tiết diện theo layer"',h:'',x:'',y:''})});
+  }
+  const SL=Object.fromEntries(['vksan','vkthanh','btday','truvk','lomo'].map(k=>[k,byLayer(G[k])]));
+  const hasSlab=Object.values(SL).some(x=>x.length);
+  const nm=L=>{const t=U(L).replace(/^0AL-/,'').replace(/VÁN KHUÔN|BÊ TÔNG|\bCAO\b/g,'').replace(/\d{2,4}\s*(MM)?\s*$/,'').replace(/\s+/g,' ').trim().toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1)};
+  const closedOnly=(L,l)=>{const c=l.filter(o=>o.closed);if(c.length<l.length)WARN.push({lv:'r',l:L,m:`${l.length-c.length} đường hở trên layer cần diện tích: bỏ qua, cần vẽ lại bằng đường kín`,h:'',x:'',y:''});return c};
+  const totA=l=>n3(l.reduce((s,o)=>s+o.area,0)/1e6),totL=l=>n3(l.reduce((s,o)=>s+o.len,0)/1000);
+  const slabAll=Object.values(SL).flat().flatMap(([,l])=>l);
+  function slabVK(m){
+    SL.vksan.forEach(([L,l])=>{const n=num(SEC[l[0].c.code]);groupRows(m,closedOnly(L,l),o=>String(Math.round(o.area/1e3)).padStart(10,'0'),(o,c)=>{const A=ar(o.area);return{C:`${nm(L)} Hs = ${n}mm`,E:c,I:A,Jv:A}})});
+    SL.truvk.forEach(([L,l])=>{const A=totA(closedOnly(L,l));add(m,{C:`Trừ ${nm(L).toLowerCase()}`,E:-1,I:A,Jv:A,L:`${l.length} vị trí`})});
+    SL.lomo.forEach(([L,l])=>{const c=closedOnly(L,l);add(m,{C:`Thành ${nm(L).toLowerCase()} H = ${Math.round(hs*1000)}mm`,E:1,F:totL(c),H:hs,Jv:totL(c)*hs});const A=totA(c);add(m,{C:`Trừ ${nm(L).toLowerCase()}`,E:-1,I:A,Jv:A,L:`${c.length} lỗ`})});
+    SL.vkthanh.forEach(([L,l])=>{const n=num(SEC[l[0].c.code]),F=totL(l);add(m,{C:`${nm(L)} H = ${n}mm`,E:1,F,H:n/1000,Jv:F*n/1000})});
+  }
+  function slabBT(m){
+    SL.vksan.forEach(([L,l])=>{const n=num(SEC[l[0].c.code]);groupRows(m,l.filter(o=>o.closed),o=>String(Math.round(o.area/1e3)).padStart(10,'0'),(o,c)=>{const A=ar(o.area);return{C:`${nm(L)} Hs = ${n}mm`,E:c,H:n/1000,I:A,Jv:A*n/1000}})});
+    SL.lomo.forEach(([L,l])=>{const A=totA(l.filter(o=>o.closed));add(m,{C:`Trừ ${nm(L).toLowerCase()}`,E:-1,H:hs,I:A,Jv:A*hs})});
+    SL.btday.forEach(([L,l])=>{const n=num(SEC[l[0].c.code]),A=totA(closedOnly(L,l));add(m,{C:`${nm(L)} H = ${n}mm`,E:1,H:n/1000,I:A,Jv:A*n/1000})});
+  }
+  if(hasSlab){WARN.push({lv:'w',l:'Sàn',m:`Đọc theo tên layer: "VÁN KHUÔN … SÀN n" → ván khuôn đáy sàn (diện tích) và bê tông sàn dày n; "VÁN KHUÔN MŨ CỘT/BIÊN/GIẬT CẤP n" → thành cao n; "BÊ TÔNG … n" → diện tích × n; "CHIẾM CHỖ" → trừ ván khuôn; "LỖ MỞ" → thành lỗ cao bằng dày sàn ${hs} và trừ diện tích. Ván khuôn ≤4 m và 4–8 m là hai công việc: chuyển dòng sang đúng công việc`,h:'',x:'',y:''});
+    [...SL.vksan,...SL.vkthanh,...SL.btday].forEach(([L,l])=>{if(!num(SEC[l[0].c.code]))WARN.push({lv:'r',l:L,m:'Tên layer không có số chiều dày/chiều cao: nhập ở ô "Tiết diện theo layer"',h:'',x:'',y:''})});}
+  if(damL.length||sanL.length||hasSlab){
+    const damRow=(o,n,vk)=>{const s=damSec(o),F=Math.round(o.len)/1000,g=s.w/1000,hh=Math.max(s.h/1000-hs,0);
+      return{C:`Dầm ${o.c.code}`,D:s.s,E:n,F,G:g,Gf:LEFT,H:hh,Hf:`RIGHT(D{r},3)/1000-${hs}`,Jf:vk?'(F{r}*2*H{r})+(F{r}*G{r})+(I{r}*H{r})':undefined,Jv:vk?F*2*hh+F*g:F*g*hh}};
+    const damKey=o=>damSec(o).s+'|'+String(Math.round(o.len)).padStart(7,'0');
+    const sanRow=(o,n,vk)=>{const t=thk(o.c.code),A=ar(o.area);return vk?{C:`Sàn ${o.c.code} Hs = ${t}mm`,E:n,I:A,Jv:A}:{C:`Sàn ${o.c.code} Hs = ${t}mm`,E:n,H:t/1000,I:A,Jv:A*t/1000}};
+    const sanKey=o=>String(Math.round(o.area/1e3)).padStart(9,'0');
+    work('Bê tông xà dầm, sàn','m3',1);
+    damL.forEach(([L,l])=>muc(`Dầm ${l[0].c.code} ${T}`,l,m=>groupRows(m,l,damKey,(o,n)=>damRow(o,n,false))));
+    sanL.forEach(([L,l])=>muc(`Sàn ${l[0].c.code} ${T}`,l,m=>groupRows(m,l,sanKey,(o,n)=>sanRow(o,n,false))));
+    if(hasSlab)muc(`Sàn ${T}`,slabAll,slabBT);
+    work('Ván khuôn xà dầm, sàn','100m2',100);
+    damL.forEach(([L,l])=>muc(`Dầm ${l[0].c.code} ${T}`,l,m=>groupRows(m,l,damKey,(o,n)=>damRow(o,n,true))));
+    sanL.forEach(([L,l])=>muc(`Sàn ${l[0].c.code} ${T}`,l,m=>groupRows(m,l,sanKey,(o,n)=>sanRow(o,n,true))));
+    if(hasSlab)muc(`Sàn ${T}`,slabAll,slabVK);
+    damL.forEach(([L,l])=>{if(l.some(o=>!damSec(o).h))WARN.push({lv:'r',l:L,m:'Chưa có tiết diện dầm (rộng x cao mm): nhập ở ô "Tiết diện theo layer", đang tính chiều cao bằng 0',h:'',x:'',y:''})});
+    if(damL.length)WARN.push({lv:'w',l:'Dầm',m:`Chiều dài lấy theo đường vẽ (dầm vẽ hình chữ nhật thì lấy cạnh dài). Hồ sơ ghi nhịp thông thủy: đường vẽ qua cột thì cần trừ. Chiều cao bê tông và ván khuôn dầm = cao dầm − dày sàn ${hs}`,h:'',x:'',y:''});
+    if(sanL.length)WARN.push({lv:'w',l:'Sàn',m:'Diện tích sàn lấy theo đường kín trên CAD. Cần thêm dòng trừ cột vách chiếm chỗ, lỗ mở, thành lỗ mở, biên sàn theo mẫu hồ sơ',h:'',x:'',y:''});
+  }
+  if(cotL.length||vachL.length||damL.length||sanL.length)WARN.push({lv:'w',l:'Cốt thép kết cấu',m:'Thép cột, vách, dầm, sàn không đo được từ mặt bằng: lấy từ bảng thống kê thép (sheet DBKL-THÉP) theo bản vẽ thép',h:'',x:'',y:''});
 
   /* 1. Bê tông lanh tô, bổ trụ, giằng */
   if(G.botru.length||G.lanhto.length||G.giang.length){
@@ -370,6 +506,18 @@ function build(){
       muc(ten,list,m=>groupRows(m,list,o=>String(Math.round(o.len)).padStart(6,'0'),(o,n)=>{const F=Math.round(o.len)/1000;return{C:'Tường',D:'',E:n,F,G:d,H,Hf,Jv:F*d*H}}));
     });
   }
+  /* 7. Layer đánh dấu nhưng không thuộc loại nào: đo chiều dài, diện tích, đếm */
+  G.tudo.forEach(o=>(o.closed?G.dien:G.dai).push(o));
+  const genL=[['dai','Khối lượng đo chiều dài theo layer','m'],['dien','Khối lượng đo diện tích theo layer','m2'],['dem','Số lượng đếm theo layer','cái']];
+  for(const [k,tenCV,dv] of genL){const ls=byLayer(G[k]);if(!ls.length)continue;work(tenCV,dv,1);
+    ls.forEach(([L,l])=>{const ten=U(L).replace(/^0AL-/,'');
+      if(k==='dai')muc(`${ten} ${T}`,l,m=>groupRows(m,l,o=>String(Math.round(o.len)).padStart(7,'0'),(o,n)=>{const F=Math.round(o.len)/1000;return{C:ten,E:n,F,Jv:F}}));
+      else if(k==='dien'){const ll=l.filter(o=>o.closed);if(ll.length<l.length)WARN.push({lv:'w',l:L,m:`${l.length-ll.length} đường hở không có diện tích: bỏ qua`,h:'',x:'',y:''});
+        muc(`${ten} ${T}`,ll,m=>groupRows(m,ll,o=>String(Math.round(o.area/1e3)).padStart(9,'0'),(o,n)=>{const A=ar(o.area);return{C:ten,E:n,I:A,Jv:A}}))}
+      else muc(`${ten} ${T}`,l,m=>groupRows(m,l,o=>o.blk||'đối tượng',(o,n)=>({C:o.blk?`${ten} (block ${o.blk})`:ten,E:n,F:1,Jv:1})));
+    });
+    WARN.push({lv:'w',l:tenCV,m:'Layer này chưa có quy tắc bóc riêng nên chỉ đo chiều dài / diện tích / đếm. Chọn đúng loại cấu kiện ở tab "Theo layer" để ra bê tông, ván khuôn',h:'',x:'',y:''});
+  }
   if(G.tuong.length)WARN.push({lv:'w',l:'Tường xây',m:'Chiều cao tường lấy theo cote tầng (hoặc COTE trong tên layer, hoặc số hàng gạch đặc). Tường sàn môi, cạnh cửa cần xem lại chiều cao thực tế',h:'',x:'',y:''});
   if(G.tuong.length)WARN.push({lv:'w',l:'Tường xây',m:'Chưa trừ giao dầm, lỗ cửa, lanh tô, giằng, bổ trụ, chân cơ trong tường: thêm các dòng "Trừ…" (E âm) theo mẫu hồ sơ. Tên công việc xây tường cần đổi theo loại gạch trong BOQ',h:'',x:'',y:''});
   if(G.botru.length)WARN.push({lv:'w',l:'Bổ trụ',m:'Mọi bổ trụ đang dùng một chiều cao theo cote tầng (bê tông, ván khuôn, thép dọc). Hồ sơ đợt 9 ghi chiều cao từng vị trí theo dầm phía trên (3,47–3,85 m): sửa cột H ở các dòng có dầm',h:'',x:'',y:''});
@@ -380,20 +528,24 @@ function build(){
   KPI={bt:sumCV(/^Bê tông/),vk:sumCV(/ván khuôn/i),thep:sumCV(/cốt thép/i),xay:sumCV(/^Xây/),nbt:G.botru.length,nlt:G.lanhto.length,ngt:G.giang.length};
   render();
 }
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='keepCopy'){if(FILES.length)build();return}if(t.matches('select[data-map]')){const v=t.value;if(v==='auto')delete MAP[t.dataset.map];else MAP[t.dataset.map]=v;try{localStorage.setItem('bocTachMap',JSON.stringify(MAP))}catch(_){}build();log(`Layer ${t.dataset.map} → ${KNAME[v]}`)}else if(t.id==='allL')render()});
 document.addEventListener('input',e=>{const t=e.target;if(t.matches('#secBox input[data-c]')){SEC[t.dataset.c]=t.value.trim();try{localStorage.setItem('bocTachSec',JSON.stringify(SEC))}catch(_){}clearTimeout(window._sb);window._sb=setTimeout(()=>{const a=document.activeElement?.dataset?.c;build();if(a)$(`#secBox input[data-c="${CSS.escape(a)}"]`)?.focus()},500)}});
 
 /* ---------- hiển thị ---------- */
 const fx=f=>'='+String(f).replace(/\{r\}/g,'').replace(/\{T:[^}]*\}/g,'');
 function render(){
   $('#res').hidden=false;
-  $('#kpis').innerHTML=[['Bê tông',fmt(KPI.bt,3)+' m³',`${KPI.nbt} bổ trụ · ${KPI.nlt} LT · ${KPI.ngt} GT`],['Ván khuôn',fmt(KPI.vk,2)+' m²','lanh tô, bổ trụ, chân cơ'],['Cốt thép',fmt(KPI.thep,1)+' kg','lanh tô, bổ trụ, giằng'],['Xây tường',fmt(KPI.xay,3)+' m³','chưa trừ giao'],['Dòng DBKL',ROWS.length,ROWS.filter(r=>r.t==='cv').length+' công việc']].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('');
+  $('#kpis').innerHTML=[['Bê tông',fmt(KPI.bt,3)+' m³','mọi cấu kiện'],['Ván khuôn',fmt(KPI.vk,2)+' m²','mọi cấu kiện'],['Cốt thép',fmt(KPI.thep,1)+' kg','lanh tô, bổ trụ, giằng'],['Xây tường',fmt(KPI.xay,3)+' m³','chưa trừ giao'],['Dòng DBKL',ROWS.length,ROWS.filter(r=>r.t==='cv').length+' công việc']].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('');
   const sh=(r,c,d=3)=>r[c+'f']?`<td class="num" title="${esc(fx(r[c+'f']))}">${fmt(r[c],d)}</td>`:`<td class="num">${fmt(r[c],d)}</td>`;
   const st=Math.max(1,num(P().pSoTang)||1);
   $('#tbD').innerHTML=ROWS.length?ROWS.map(r=>r.t==='cv'?`<tr class="cv"><td>${r.A}</td><td style="white-space:normal;min-width:260px">${esc(r.C)}</td><td>${esc(r.D)}</td><td></td><td></td><td></td><td></td><td></td><td class="num">${fmt(r.J,4)}</td><td class="num">${fmt(r.K,4)}</td><td></td></tr>`
     :r.t==='muc'?`<tr class="muc"><td>${esc(r.B)}</td><td>${esc(r.C)}</td><td>${esc(r.D)}</td><td class="num">${r.E}</td><td></td><td></td><td></td><td></td><td class="num">${fmt(r.J,4)}</td><td class="num">${fmt(r.K,4)}</td><td>${esc(r.L)}</td></tr>`
     :`<tr><td>${esc(r.B)}</td><td>${esc(r.C)}</td><td class="mono">${esc(r.D??'')}</td><td class="num">${r.E}</td>${sh(r,'F')}${sh(r,'G')}${sh(r,'H')}${sh(r,'I')}<td class="num"${r.Jf?` title="${esc(fx(r.Jf))}"`:''}>${fmt(r.Jv,5)}</td><td class="num">${fmt(r.Jv*r.E*st,5)}</td><td>${esc(r.L||'')}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">Chưa có cấu kiện nào trên layer 0AL-.</td></tr>';
   $('#tbT').innerHTML=THEP.length?THEP.map(s=>`<tr class="cv"><td colspan="11">${esc(s.ten)}</td></tr>`+s.types.map(t=>`<tr class="muc"><td>${esc(t.name)}</td><td colspan="9" class="mono">${s.lb[0]} ${fmt(t.E,1)} · ${s.lb[1]} ${fmt(t.F,1)} · ${s.lb[2]} ${fmt(t.G,1)}</td><td class="num">${fmt(t.kg,3)}</td></tr>`+t.bars.map(b=>`<tr><td></td><td>${b.no}</td><td class="num">${fmt(b.C,0)}</td><td class="num">${fmt(b.D,1)}</td><td class="num">${fmt(b.E,0)}</td><td class="num">Φ${b.d}</td><td class="num">${fmt(b.H,1)}</td><td class="num">${b.I}</td><td class="num">${b.Lv||''}</td><td class="num">${fmt(b.N,3)}</td><td class="num">${fmt(b.kg,3)}</td></tr>`).join('')).join('')).join(''):'<tr><td colspan="11" class="empty">Không có lanh tô, bổ trụ, giằng.</td></tr>';
-  $('#tbL').innerHTML=LAYERS.map(s=>{const m=s.lbl.map(x=>fmt(x.v)+' '+x.u).join(' · ');return`<tr><td>${esc(s.file)}</td><td>${esc(s.l)}</td><td>${esc(s.c.ten)}</td><td class="num">${s.n}</td><td class="num">${fmt(s.len/1000,3)}</td><td class="num">${esc(m)}</td><td>${s.c.k==='khac'?'<span class="chip w">Chưa có quy tắc</span>':'<span class="chip g">Có</span>'}</td></tr>`}).join('');
+  const opt=s=>KINDS.map(([k,t])=>`<option value="${k}"${(MAP[s.l]||'auto')===k?' selected':''}>${k==='auto'?'Tự nhận → '+(KNAME[s.c.k]||''):t}</option>`).join('');
+  const shown=LAYERS.filter(s=>s.c.mark||s.c.k!=='bo'||s.c.goiY||$('#allL')?.checked);
+  $('#tbL').innerHTML=shown.map(s=>{const m=s.lbl.map(x=>fmt(x.v)+' '+x.u).join(' · ');return`<tr><td>${esc(s.file)}</td><td>${esc(s.l)}${!s.c.mark&&s.c.goiY&&s.c.k==='bo'?` <span class="chip w">gợi ý: ${esc(KNAME[s.c.goiY])}</span>`:''}</td><td><select data-map="${esc(s.l)}" aria-label="Loại cấu kiện ${esc(s.l)}">${opt(s)}</select></td><td class="num">${s.n}</td><td class="num">${fmt(s.len/1000,3)}</td><td class="num">${esc(m)}</td><td>${s.c.k==='bo'?'<span class="chip w">Không bóc</span>':'<span class="chip g">Có</span>'}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Không có layer nào.</td></tr>';
+  $('#nL').textContent=`${LAYERS.filter(s=>s.c.k!=='bo').length}/${LAYERS.length}`;
   $('#tbW').innerHTML=WARN.length?WARN.map(w=>`<tr><td><span class="chip ${w.lv}">${w.lv==='r'?'Kiểm tra':'Lưu ý'}</span></td><td>${esc(w.l)}</td><td style="white-space:normal;min-width:320px">${esc(w.m)}</td><td class="mono">${esc(w.h)}</td><td class="num">${w.x===''?'':Math.round(w.x)}</td><td class="num">${w.y===''?'':Math.round(w.y)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Không có cảnh báo.</td></tr>';
   $('#nWarn').textContent=WARN.length?`(${WARN.length})`:'';
 }
