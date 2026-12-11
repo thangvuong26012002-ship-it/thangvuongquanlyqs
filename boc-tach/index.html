@@ -207,7 +207,11 @@ async function handle(list){
       FILES=FILES.filter(x=>x.name!==r.name);FILES.push({name:r.name,base:r.name.replace(/\.dwg$/i,''),items:r.items,texts:r.texts||[]});
     }catch(err){log('✗ '+f.name+': '+err.message,'r')}
   }
-  if(FILES.length){log('→ Agent Đo bóc: gom theo layer, đo kích thước…');build();log('✓ Đã tạo dòng DBKL. Kiểm tra tab "Cảnh báo" trước khi dùng.','g')}
+  if(FILES.length){log('→ Agent Đo bóc: gom theo layer, đo kích thước…');build();
+    if(ROWS.length)log('✓ Đã tạo dòng DBKL. Kiểm tra tab "Cảnh báo" trước khi dùng.','g');
+    else{const lk=LAYERS.filter(x=>x.c.k==='khac');
+      log(lk.length?`⚠ Có đối tượng trên ${lk.length} layer 0AL- nhưng chưa layer nào khớp quy tắc bóc (bổ trụ, lanh tô, giằng, tường, chân cơ): ${lk.slice(0,6).map(x=>x.l).join('; ')}${lk.length>6?'…':''}. Xem tab "Theo layer".`:'⚠ Chưa có cấu kiện nào để bóc.','w');
+      document.querySelector('button[data-t="tLayer"]').click()}}
 }
 $('#inFile').addEventListener('change',e=>{handle(e.target.files);e.target.value=''});
 const dp=$('#drop');
