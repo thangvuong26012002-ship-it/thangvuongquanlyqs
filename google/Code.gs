@@ -21,6 +21,7 @@ const TABS = {
   NhatKy: ['thoi_gian', 'ho_so', 'phien_ban', 'hanh_dong', 'vai_tro', 'email', 'y_kien'],
   HopDong: ['ma', 'ten', 'dvt', 'kl_hd', 'don_gia', 'lk_truoc', 'ky_nay', 'nguon'],
   Dot: ['dot', 'trang_thai', 'chot_luc', 'chot_boi', 'ghi_chu'],
+  QuyTac: ['key', 'ma', 'ten', 'nguoi', 'luc', 'so_lan'],
   BBNT: ['ma_bbnt', 'block', 'tang', 'cong_viec', 'ngay_ky', 'trang_thai', 'file_url', 'ghi_chu']
 };
 
@@ -104,7 +105,11 @@ const ROLES_OK = ['KSKL', 'TRUONGQS', 'TVGS', 'CDT', 'ADMIN'];
 function opt_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || ''); }
 
 /* ---------- đọc ghi sheet ---------- */
-function sh_(name) { return ss_().getSheetByName(name); }
+function sh_(name) {
+  const ss = ss_(); let sh = ss.getSheetByName(name);
+  if (!sh && TABS[name]) { sh = ss.insertSheet(name); sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]]); sh.setFrozenRows(1); }
+  return sh;
+}
 function rows_(name) {
   const sh = sh_(name); if (!sh || sh.getLastRow() < 2) return [];
   const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), h = v[0];
@@ -143,6 +148,7 @@ const API = {
       contractSrc: (rows_('HopDong')[0] || {}).nguon || '',
       dots: rows_('Dot').map(d => ({ dot: +d.dot, trang_thai: d.trang_thai, chot_luc: d.chot_luc, chot_boi: d.chot_boi })),
       list: rows_('HoSo').filter(h => h.trang_thai !== 'HUY').map(pub_),
+      rules: rows_('QuyTac').filter(r => r.key).map(r => ({ key: String(r.key), ma: String(r.ma || '') })),
       log: rows_('NhatKy').slice(-400).map(l => ({ t: l.thoi_gian, id: l.ho_so, pb: l.phien_ban, a: l.hanh_dong, r: l.vai_tro, e: l.email, y: l.y_kien }))
     };
   },
@@ -229,6 +235,29 @@ const API = {
       const obj = { dot, trang_thai: 'CHOT', chot_luc: new Date(), chot_boi: me.email, ghi_chu: req.ghiChu || '' };
       put_('Dot', d ? d._row : 0, obj); log_('DOT-' + dot, '', 'CHOT_DOT', has_(me, 'CDT') ? 'CDT' : 'ADMIN', me, req.ghiChu || '');
       return obj;
+    });
+  },
+
+  /** Agent Khớp BOQ học lựa chọn của Kỹ sư KL */
+  learn(me, req) {
+    if (!has_(me, 'KSKL') && !has_(me, 'ADMIN')) throw new Error('Chỉ Kỹ sư KL hoặc quản trị dạy agent');
+    const list = (req.rules || []).slice(0, 200);
+    return withLock_(() => {
+      const all = rows_('QuyTac');
+      list.forEach(r => {
+        const ex = all.find(x => String(x.key) === String(r.key));
+        put_('QuyTac', ex ? ex._row : 0, { key: String(r.key), ma: String(r.ma || ''), ten: String(r.ten || ''), nguoi: me.email, luc: new Date(), so_lan: ex ? (+ex.so_lan || 1) + 1 : 1 });
+      });
+      if (list.length) log_('AGENT', '', 'DAY_AGENT', 'KSKL', me, list.map(r => r.ten + ' → ' + (r.ma || 'không đưa vào')).join('; ').slice(0, 400));
+      return list.length;
+    });
+  },
+  unlearn(me, req) {
+    if (!has_(me, 'KSKL') && !has_(me, 'ADMIN')) throw new Error('Chỉ Kỹ sư KL hoặc quản trị');
+    return withLock_(() => {
+      const ex = rows_('QuyTac').find(x => String(x.key) === String(req.key));
+      if (ex) { sh_('QuyTac').deleteRow(ex._row); log_('AGENT', '', 'QUEN_QUY_TAC', 'KSKL', me, String(req.key).slice(0, 200)); }
+      return !!ex;
     });
   },
 

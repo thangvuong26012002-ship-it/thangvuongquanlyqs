@@ -102,3 +102,7 @@ Thả bản vẽ DWG vào "Hộp thư đến": hồ sơ tự đi qua Kỹ sư KL
 ## Máy chủ Google (dùng chung cả phòng)
 
 Thư mục `google/`: `Code.gs` (dự án Apps Script đứng riêng, tự tạo file dữ liệu trong Drive: đăng nhập Google, phân quyền theo vai trò, nhật ký duyệt, email báo, lưu Excel vào Drive; người dùng, vai trò, dữ liệu HĐ, chốt đợt quản lý trên tab Quản trị của trang Claim) và `HUONG-DAN.md` (các bước cài). Trang Claim đọc địa chỉ máy chủ trong `claim/config.js`; để trống thì trang chạy một máy như trước.
+
+## Agent đã học (claim/hoc/)
+
+`kien-thuc-dot9.json` được rút từ HỒ SƠ THANH TOÁN ĐỢT 9 (KLHT → THKL → dòng công việc trong DBKL): với mỗi mã HĐ, những mục và dòng chi tiết bạn đã ghi. Agent Khớp BOQ: tên trùng hạng mục HĐ thì lấy luôn; hai mã sát nhau thì so mẫu dòng chi tiết với cách bạn ghi; lựa chọn Kỹ sư KL sửa ở bàn duyệt được ghi nhớ (trình duyệt và tab QuyTac trên máy chủ). Agent Kiểm soát so tỷ lệ thép/bê tông, ván khuôn/bê tông với lũy kế. Xem trên tab Tài liệu → Sổ tay agent.

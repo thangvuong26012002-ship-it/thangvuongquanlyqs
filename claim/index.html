@@ -156,6 +156,8 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
 .adt input:not([type=checkbox]),#lgQ{min-height:32px;padding:4px 8px;background:var(--p1);color:var(--ink);border:1px solid var(--ln);border-radius:8px;font-size:12.5px;width:100%}
 .adt tr.off td{opacity:.5}.adt tr.new td{background:#0f1a2e}.rb{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:12px;white-space:nowrap;cursor:pointer}.rb input{accent-color:#22d3ee;width:15px;height:15px}
 #quan-tri .card{margin-bottom:12px}#quan-tri h3{display:flex;align-items:center;gap:8px}
+.stg{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}.stg>div>b{font-size:12.5px;color:var(--cy)}#soTay select,#soTay #stQ{min-height:30px;padding:2px 8px;background:var(--p1);color:var(--ink);border:1px solid var(--ln);border-radius:8px;font-size:12px}
+@media(max-width:900px){.stg{grid-template-columns:1fr}}
 .nd .inbox{position:absolute;top:6px;right:8px;font-size:11px;color:var(--am);font-weight:700}
 #lvRes select{width:100%;margin-top:4px;font-size:12px;min-height:30px;background:var(--p1);color:var(--ink);border:1px solid var(--ln);border-radius:6px}
 #lvRes table{width:100%;font-size:12.5px;margin:4px 0 14px}#lvRes td{padding:5px 6px;border-bottom:1px solid var(--ln)}#lvRes td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
@@ -287,7 +289,7 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
       <div class="card" style="margin-top:12px"><table><tbody id="sumBody"></tbody></table></div><p class="note">Số liệu từ HỒ SƠ THANH TOÁN ĐỢT 9.xlsx, sheet KLHT (giai đoạn 16/10–15/11/2026). Chưa trừ các khoản đã thanh toán các đợt trước và các khoản khấu trừ khác (mục i, j của sheet GTTT).</p>
     </div>
 
-    <div class="pane" id="tai-lieu"><div class="docs" id="docs"></div></div>
+    <div class="pane" id="tai-lieu"><div id="soTay" data-blk="4.7"></div><div class="docs" id="docs"></div></div>
 
     <div class="pane" id="quan-tri"><div id="admBox"></div></div>
   </section>
@@ -584,10 +586,11 @@ async function api(action,body={}){
   if(!j.ok){if(/đăng nhập lại|Chưa đăng nhập/.test(j.error))signOut(true);throw new Error(j.error)}return j.data}
 function fromSrv(h){const x=h.data||{};return{id:h.id,file:h.file,server:true,phien_ban:h.phien_ban,excel_url:h.excel_url,tao_boi:h.tao_boi,dang_o:h.dang_o,srv:h.trang_thai,
   p:Object.assign({},x.p||{},{pDot:h.dot,pBlock:h.block||(x.p||{}).pBlock,pTang:h.tang||(x.p||{}).pTang}),status:ST_SRV[h.trang_thai]||'loi',holder:ROLE_H[h.dang_o]||(h.trang_thai==='XONG'?'H1':'H4'),
-  note:x.note||{},res:x.res||null,rows:x.rows||[],tong:Object.assign({ky:h.tong_ky,dn:h.tong_dn},x.tong||{})}}
+  note:x.note||{},res:x.res||null,ratio:x.ratio||[],rows:x.rows||[],tong:Object.assign({ky:h.tong_ky,dn:h.tong_dn},x.tong||{})}}
 async function syncSrv(quiet){
   const b=await api('bootstrap');ME=b.me;DOTS=b.dots||[];SRVLOG=b.log||[];
   if(b.contract.length){UP=b.contract;UPN=b.contractSrc||'Bảng HĐ trên máy chủ'}
+  if(Array.isArray(b.rules)){b.rules.forEach(r=>{LEARN[r.key]=r.ma});try{localStorage.setItem('vpklLearn',JSON.stringify(LEARN))}catch(e){}}
   const keep=OF.list.filter(d=>!d.server&&d.sess===SESSION&&d.status!=='xong');
   OF.list=[...keep,...b.list.map(fromSrv).sort((a,c)=>String(c.id).localeCompare(String(a.id),'vi',{numeric:true}))];
   renderAcct();admShowTab();ofRender();try{refresh()}catch(e){}
@@ -657,7 +660,7 @@ async function renderAdmin(){const box=$('#admBox');if(!ONLINE()||!ME.roles.incl
   <div class="card sec"><h3><i>4</i>Nhật ký hệ thống <input id="lgQ" placeholder="lọc theo hồ sơ, email, thao tác…" style="margin-left:auto;max-width:260px" aria-label="Lọc nhật ký"></h3>
     <div class="scroll" style="max-height:420px"><table class="adt"><thead><tr><th>Thời gian</th><th>Hồ sơ</th><th>Thao tác</th><th>Vai trò</th><th>Người</th><th>Ý kiến</th></tr></thead><tbody id="lgBody"></tbody></table></div>
     <p class="note">Dữ liệu được máy chủ lưu trong Google Drive của tài khoản cài đặt. <a href="${esc(ADM.dataUrl)}" target="_blank" rel="noopener" style="color:var(--cy)">Mở file dữ liệu</a> chỉ để sao lưu (Tệp → Tạo bản sao), không sửa tay.</p></div>`;
-  const AN={NOP:'Nộp',NOP_LAI:'Nộp lại',DUYET:'Duyệt',TRA_LAI:'Trả lại',HUY:'Huỷ',CHOT_DOT:'Chốt đợt',NAP_HD:'Nạp HĐ',THEM_NGUOI_DUNG:'Thêm người dùng',SUA_NGUOI_DUNG:'Sửa người dùng',DOI_CAI_DAT:'Đổi cài đặt'};
+  const AN={NOP:'Nộp',NOP_LAI:'Nộp lại',DUYET:'Duyệt',TRA_LAI:'Trả lại',HUY:'Huỷ',CHOT_DOT:'Chốt đợt',NAP_HD:'Nạp HĐ',DAY_AGENT:'Dạy agent',QUEN_QUY_TAC:'Agent quên quy tắc',THEM_NGUOI_DUNG:'Thêm người dùng',SUA_NGUOI_DUNG:'Sửa người dùng',DOI_CAI_DAT:'Đổi cài đặt'};
   const lg=()=>{const q=nzv($('#lgQ').value);$('#lgBody').innerHTML=ADM.log.filter(l=>!q||nzv([l.id,l.e,l.a,AN[l.a],l.y].join(' ')).includes(q)).slice(0,300).map(l=>`<tr><td class="mono">${esc(String(l.t).replace('T',' ').slice(0,16))}</td><td class="mono">${esc(l.id)}${l.pb?' v'+esc(l.pb):''}</td><td>${esc(AN[l.a]||l.a)}</td><td>${esc(RNAME[l.r]||l.r)}</td><td>${esc(l.e)}</td><td>${esc(l.y||'')}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Chưa có.</td></tr>'};
   lg();$('#lgQ').oninput=lg;
   const save=async(user,btn)=>{btn.disabled=true;try{await api('userSave',{user});log(`✓ Đã lưu người dùng ${user.email} (${user.roles.map(r=>RNAME[r]).join(', ')})`,'g');await renderAdmin()}catch(e){btn.disabled=false;log('✗ '+e.message,'r')}};
@@ -669,6 +672,64 @@ async function renderAdmin(){const box=$('#admBox');if(!ONLINE()||!ME.roles.incl
   if($('#adChot'))$('#adChot').onclick=async e=>{const b=e.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=`Chắc chắn chốt đợt ${dot}?`;b.classList.add('no');return}try{await api('chotDot',{dot});log(`✓ Đã chốt đợt ${dot}`,'g');await syncSrv(true);await renderAdmin()}catch(x){log('✗ '+x.message,'r')}};
 }
 document.querySelector('nav button[data-p="quan-tri"]')?.addEventListener('click',()=>renderAdmin());
+
+/* ===== AGENT ĐÃ HỌC: kiến thức từ HSTT đợt 9 + các lần Kỹ sư KL sửa mã BOQ ===== */
+let KT=null,LEARN={},SRVRULES=[];
+try{LEARN=JSON.parse(localStorage.getItem('vpklLearn')||'{}')}catch(e){}
+fetch('hoc/kien-thuc-dot9.json').then(r=>r.json()).then(j=>{KT=j;try{renderSoTay()}catch(e){}}).catch(()=>{});
+const KSTOP=new Set('va cho cac bang bao gom theo don gia khong doi do may bom tu hanh da 1x2 sxld thao xuat lap dung sl tang block truc tu den cote day vi tri'.split(' '));
+const ktoks=t=>nzv(t).replace(/truc\s*[\w.\-\/ ]+/g,'').replace(/_sl=\d+/g,'').split(/[^a-z0-9]+/).filter(w=>w&&!/^\d+$/.test(w)&&!KSTOP.has(w)&&w.length>1);
+const kpat=t=>nzv(t).replace(/truc\s*[\w.\-\/ ]+/g,'').replace(/_sl=\d+/g,'').replace(/\d+([.,]\d+)?/g,'#').replace(/[^a-z#]+/g,' ').trim();
+function patScore(code,pats){if(!KT||!KT.ma[code]||!KT.ma[code].p)return 0;const u=UP.find(x=>x.c===code);if(!u||!((u.tr||0)+(u.ky||0)))return 0;const S=new Set(KT.ma[code].p);let n=0;pats.forEach(q=>{if(S.has(q))n++});return n}
+const learnKey=(C,p)=>nzv(C).replace(/\s+/g,' ').trim()+'|B'+p.pBlock+'|'+(/^b\d|ham/i.test(nzv(p.pTang))?'ham':'than');
+function vocabScore(code,words){if(!KT||!KT.ma[code])return 0;const u=UP.find(x=>x.c===code);if(!u||!((u.tr||0)+(u.ky||0)))return 0; // chỉ học từ hạng mục bạn đã thực sự ghi khối lượng
+  const v=KT.ma[code].v;let s=0;for(const w of words)if(v[w])s+=v[w];return s}
+function learnFrom(d){const rules=[];(d.res&&d.res.map||[]).forEach(r=>{const k=learnKey(r.C,d.p);if(LEARN[k]!==r.code){LEARN[k]=r.code;rules.push({key:k,ma:r.code,ten:r.C})}});
+  if(!rules.length)return;try{localStorage.setItem('vpklLearn',JSON.stringify(LEARN))}catch(e){}
+  log(`🧠 Agent Khớp BOQ ghi nhớ ${rules.length} lựa chọn của Kỹ sư KL cho lần sau`,'g');
+  if(ONLINE())api('learn',{rules}).catch(e=>log('✗ Lưu quy tắc lên máy chủ: '+e.message,'r'))}
+/* Kiểm tra hợp lý: so tỷ lệ thép/bê tông, ván khuôn/bê tông với lũy kế của chính bạn (HSTT nền) */
+const RATIO_GROUPS=[
+  {ten:'Lanh tô, bổ trụ',bt:/^be tong lanh to, bo tru thuong/,thep:/cot thep lanh to, bo tru thuong/,vk:/van khuon cho lanh to, bo tru thuong/},
+  {ten:'Gờ chân tường',bt:/^be tong go chan tuong/,vk:/van khuon cho go chan tuong/},
+  {ten:'Dầm, sàn',bt:/^be tong (xa )?dam,? san/,thep:/cot thep dam, san/,vk:/van khuon xa dam, giang phang, san phang/}];
+function ratioCheck(rows,blk){const out=[];const nm=x=>nzv(x.n).replace(/^\[b[\d.]+\]\s*/,'').replace(/\s+/g,' ');
+  for(const g of RATIO_GROUPS){const inB=UP.filter(x=>x.n.startsWith('[B'+blk+']'));
+    const pick=(re,src,f)=>src.filter(x=>re.test(nm(x))).reduce((a,x)=>a+f(x),0);
+    const btH=pick(g.bt,inB,x=>x.tr+x.ky),btN=rows.filter(r=>g.bt.test(nm(r))).reduce((a,r)=>a+r.ky,0);if(!btN||!btH)continue;
+    for(const [k,lab,unit] of [['thep','thép / bê tông','kg/m³'],['vk','ván khuôn / bê tông','m²/m³']]){if(!g[k])continue;
+      const h=pick(g[k],inB,x=>x.tr+x.ky)/btH,n=rows.filter(r=>g[k].test(nm(r))).reduce((a,r)=>a+r.ky,0)/btN;if(!h||!n)continue;
+      const f=k==='thep'?1000:100,dev=n/h-1;out.push({ten:g.ten,lab,unit,h:h*f,n:n*f,dev,bad:Math.abs(dev)>0.35})}}
+  return out}
+
+/* Sổ tay agent: những gì agent đã học, xem trên tab Tài liệu */
+function renderSoTay(){const box=$('#soTay');if(!box)return;
+  const blk=box.dataset.blk||'4.7',q=nzv(box.dataset.q||'');
+  const codes=KT?Object.entries(KT.ma).filter(([c])=>{const x=UP.find(u=>u.c===c);return x&&x.n.startsWith('[B'+blk+']')&&(!q||nzv(c+' '+x.n+' '+KT.ma[c].muc.join(' ')+' '+KT.ma[c].det.join(' ')).includes(q))}):[];
+  const rules=Object.entries(LEARN);
+  const rat=(()=>{const rs=[];for(const b of ['4.6','4.7']){const inB=UP.filter(x=>x.n.startsWith('[B'+b+']'));const nm=x=>nzv(x.n).replace(/^\[b[\d.]+\]\s*/,'').replace(/\s+/g,' ');
+    for(const g of RATIO_GROUPS){const bt=inB.filter(x=>g.bt.test(nm(x))).reduce((a,x)=>a+x.tr+x.ky,0);if(!bt)continue;
+      for(const [k,lab,f,u] of [['thep','thép / bê tông',1000,'kg/m³'],['vk','ván khuôn / bê tông',100,'m²/m³']]){if(!g[k])continue;const v=inB.filter(x=>g[k].test(nm(x))).reduce((a,x)=>a+x.tr+x.ky,0);if(v)rs.push([b,g.ten,lab,(v/bt*f).toFixed(1)+' '+u])}}}return rs})();
+  box.innerHTML=`<div class="card sec"><h3><i>🧠</i>Sổ tay agent — những gì agent đã học từ hồ sơ của bạn</h3>
+   <div class="stg"><div><b>Agent Đo bóc KL</b><ul class="wl" style="color:var(--ink)">
+     <li>Tường chia theo vật liệu như HSTT đợt 9: gạch lỗ ≤100 → gạch ống ≤100; gạch lỗ 200 → gạch ống câu gạch đặc; gạch đặc, hàng gạch đặc treo tường → gạch đặc không lỗ.</li>
+     <li>Tường “đặc và lỗ”: gạch đặc cao 1,4 m từ sàn, phần trên gạch lỗ; hàng gạch đặc trong tường lỗ có dòng “Trừ tường xây gạch đặc”.</li>
+     <li>Lanh tô, bổ trụ, giằng: tiết diện, công thức bê tông, ván khuôn, thép (2 thanh + đai U khi cạnh nhỏ &lt; 150; 4 thanh + đai kín), hình dạng thép bằng viền ô như sheet DBKL-THÉP LT-BT.</li>
+     <li>Chân cơ, sàn, mũ cột, lỗ mở: lấy số đo ghi trên layer (… m, … m2), tên dòng theo DBKL-KC (“Sàn Hs = …”, “Mũ cột H = …”, “Trừ cột vách chiếm chỗ”).</li>
+     <li>Cao độ tầng theo HSTT: tầng 1 −0.05→8.75, tầng 2 9.95→13.95 (dày sàn 0.16), tầng 3 trở lên 13.95→17.45 (0.15).</li></ul></div>
+   <div><b>Agent Kiểm soát (tỷ lệ của bạn, lũy kế nền)</b><table class="adt">${rat.map(r=>`<tr><td>B${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="num">${esc(r[3])}</td></tr>`).join('')||'<tr><td class="note">Chưa có lũy kế.</td></tr>'}</table>
+     <p class="note">Hồ sơ mới lệch quá 35 % so với tỷ lệ này thì agent báo ở bước Kiểm soát.</p></div></div>
+   <p style="margin:12px 0 6px"><b>Agent Khớp BOQ</b> · ${KT?`học ${KT.soMuc} hạng mục từ ${esc(KT.nguon)}`:'đang tải kiến thức…'} · <b>${rules.length}</b> lựa chọn Kỹ sư KL đã dạy
+     <span style="float:right"><select id="stBlk" aria-label="Block"><option${blk==='4.7'?' selected':''}>4.7</option><option${blk==='4.6'?' selected':''}>4.6</option></select> <input id="stQ" value="${esc(box.dataset.q||'')}" placeholder="tìm mã, tên, cấu kiện…" aria-label="Tìm"></span></p>
+   ${rules.length?`<details><summary class="note" style="cursor:pointer">Các lựa chọn đã dạy (${rules.length})</summary><table class="adt">${rules.map(([k,c])=>`<tr><td>${esc(k.split('|')[0])}</td><td>${esc(k.split('|').slice(1).join(' · '))}</td><td class="mono">${esc(c||'không đưa vào claim')}</td><td><button class="btn sm" data-unlearn="${esc(k)}">Quên</button></td></tr>`).join('')}</table></details>`:''}
+   <div class="scroll" style="max-height:460px"><table class="adt"><thead><tr><th>Mã HĐ</th><th>Công việc (DBKL)</th><th>Mục bạn hay ghi</th><th>Dòng chi tiết bạn hay ghi</th></tr></thead><tbody>
+   ${codes.slice(0,120).map(([c,e])=>`<tr><td class="mono">${esc(c)}</td><td>${esc(e.cv.slice(0,80))}<br><small class="note">${esc(e.sheet)} · ${e.nmuc} mục, ${e.ndet} kiểu dòng</small></td><td><small>${e.muc.slice(0,3).map(esc).join('<br>')}</small></td><td><small>${e.det.slice(0,5).map(esc).join(' · ')}</small></td></tr>`).join('')||'<tr><td colspan="4" class="note">Không có.</td></tr>'}</tbody></table></div></div>`;
+  $('#stBlk').onchange=e=>{box.dataset.blk=e.target.value;renderSoTay()};
+  $('#stQ').onchange=e=>{box.dataset.q=e.target.value;renderSoTay()};
+  box.querySelectorAll('[data-unlearn]').forEach(b=>b.onclick=()=>{delete LEARN[b.dataset.unlearn];try{localStorage.setItem('vpklLearn',JSON.stringify(LEARN))}catch(e){}
+    if(ONLINE())api('unlearn',{key:b.dataset.unlearn}).catch(x=>log('✗ '+x.message,'r'));renderSoTay()});
+}
+document.querySelector('nav button[data-p="tai-lieu"]')?.addEventListener('click',()=>renderSoTay());
 
 function curDot(){try{return +(document.querySelector('.ofBar [data-o=pDot]')||{}).value||+F.dot||10}catch(e){return 10}}
 /* Lũy kế trước của đợt N = lũy kế HSTT nền (đợt 9) + các hồ sơ đã được CĐT duyệt ở các đợt sau nền và trước N */
@@ -709,17 +770,29 @@ function bocTach(){if(FRAME)return FRAME;FRAME=new Promise((ok,no)=>{const f=$('
 /* khớp công việc bóc tách → hạng mục BOQ HĐ */
 function matchBOQ(cv,p){
   const blk=p.pBlock,ham=/^b\d|ham/i.test(nzv(p.pTang)),h=num0(p.pCoteTren)-num0(p.pCoteDuoi);
+  const lk=LEARN[learnKey(cv.C,p)];
+  if(lk!==undefined&&(lk===''||UP.some(x=>x.c===lk)))return{code:lk,sc:1,why:lk?'Theo lựa chọn Kỹ sư KL đã dạy':'Kỹ sư KL đã dạy: không đưa vào claim',learned:true};
   const cand=UP.filter(x=>x.n.startsWith('[B'+blk+']')&&nzv(x.u)===nzv(cv.D));
-  const t=toks(cv.C);let best=null,second=null;
-  for(const x of cand){const xt=new Set(toks(x.n.replace(/^\[B[\d.]+\]\s*/,'')));let hit=0;t.forEach(w=>{if(xt.has(w))hit++});
+  const pats=[...new Set((cv.mucs||[]).flatMap(m=>m.kids||[]).map(kpat).filter(q=>q.length>2))];
+  const t=toks(cv.C),words=ktoks([cv.C,...(cv.mucs||[]).flatMap(m=>[m.C,...(m.kids||[])])].join(' '));
+  const L=cand.map(x=>{const xt=new Set(toks(x.n.replace(/^\[B[\d.]+\]\s*/,'')));let hit=0;t.forEach(w=>{if(xt.has(w))hit++});
     let sc=t.length?hit/t.length:0;const nx=nzv(x.n);
-    if(/4m<h<=8m/.test(nx)&&h<=4)sc-=.3;if(/8m<h<=12m/.test(nx)&&h<=8)sc-=.4;if(/chieu cao <=4m/.test(nx)&&h>4)sc-=.3;
+    if(p.coteKnown!==false){if(/4m<h<=8m/.test(nx)&&h<=4)sc-=.3;if(/8m<h<=12m/.test(nx)&&h<=8)sc-=.4;if(/chieu cao <=4m/.test(nx)&&h>4)sc-=.3}
     if(/vom|giat cap/.test(nx)&&!/vom|giat cap/.test(nzv(cv.C)))sc-=.25;
-    if(/^I\./.test(x.c)&&!ham)sc-=.3;if(/^II\./.test(x.c)&&ham)sc-=.3;
-    if(!best||sc>best.sc){second=best;best={x,sc}}else if(!second||sc>second.sc)second={x,sc}}
-  if(!best||best.sc<.45)return{code:'',sc:best?best.sc:0,why:cand.length?'Không có hạng mục HĐ đủ giống':'HĐ không có hạng mục cùng đơn vị '+cv.D+' cho Block '+blk};
+    if(/^I\./.test(x.c)&&!ham)sc-=.6;if(/^II\./.test(x.c)&&ham)sc-=.6;
+    return{x,ns:sc,vs:vocabScore(x.c,words),ps:patScore(x.c,pats)}});
+  const sq=x=>nzv(x).replace(/^\[b[\d.]+\]\s*/,'').replace(/[^a-z0-9]+/g,'');
+  const exact=L.find(o=>sq(o.x.n)===sq(cv.C)||sq(o.x.n).startsWith(sq(cv.C))&&sq(cv.C).length>25);
+  if(exact)return{code:exact.x.c,sc:1,why:''};
+  // tên giống rõ thì theo tên; chỉ khi hai mã sát nhau mới nhờ kiến thức HSTT đợt 9 phân xử
+  const byN=[...L].sort((a,b)=>b.ns-a.ns),gap=byN.length>1?byN[0].ns-byN[1].ns:1;
+  const maxV=Math.max(0,...L.map(o=>o.vs)),maxP=Math.max(0,...L.map(o=>o.ps));
+  L.forEach(o=>{const near=KT&&gap<.15&&o.ns>=byN[0].ns-.15;o.sc=!near?o.ns:.5*o.ns+(maxP>0?.35*o.ps/maxP:0)+(maxV>0?.15*o.vs/maxV:0)});
+  L.sort((a,b)=>b.sc-a.sc);const best=L[0],second=L[1];
+  if(!best||best.sc<.4)return{code:'',sc:best?best.sc:0,why:cand.length?'Không có hạng mục HĐ đủ giống':'HĐ không có hạng mục cùng đơn vị '+cv.D+' cho Block '+blk};
+  const byNameOnly=[...L].sort((a,b)=>b.ns-a.ns)[0];
   const hx=p.coteKnown===false&&/chieu cao/.test(nzv(best.x.n))?'Bản vẽ không ghi chiều cao tầng: kiểm tra ván khuôn ≤4 m hay 4–8 m':'';
-  return{code:best.x.c,sc:best.sc,why:[second&&best.sc-second.sc<.12?'Gần giống cả '+second.x.c+': cần chọn lại nếu sai':'',hx].filter(Boolean).join('; ')}}
+  return{code:best.x.c,sc:best.sc,why:[byNameOnly&&byNameOnly.x!==best.x?'Chọn theo cách bạn ghi ở HSTT đợt 9 (cấu kiện giống mã này)':'',second&&best.sc-second.sc<.08?'Gần giống cả '+second.x.c+': cần chọn lại nếu sai':'',hx].filter(Boolean).join('; ')}}
 const num0=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
 
 function ofRow(d){const [t,c]=OF_ST[d.status]||['',''];const who=d.holder&&byId[d.holder]?byId[d.holder].n:'';
@@ -753,6 +826,7 @@ function ofShow(d){
    <table>${m.map((r,i)=>`<tr><td>${esc(r.C)}<br><small style="color:var(--mu)">${r.code?esc(r.code+' · '+(UP.find(x=>x.c===r.code)?.n||'').slice(0,70)):'<span style="color:var(--rd)">chưa khớp BOQ</span>'}${r.why?' · '+esc(r.why):''}</small>
      ${d.status==='duyet'&&d.holder==='H4'?`<br><select data-map="${i}" aria-label="Hạng mục HĐ cho ${esc(r.C)}"><option value="">— Không đưa vào claim —</option>${UP.filter(x=>x.n.startsWith('[B'+d.p.pBlock+']')&&nzv(x.u)===nzv(r.D)).map(x=>`<option value="${x.c}"${x.c===r.code?' selected':''}>${x.c} ${esc(x.n.slice(7,80))}</option>`).join('')}</select>`:''}</td><td>${fmt4(r.K)} ${esc(r.D)}</td></tr>`).join('')}</table>
    ${d.tong?`<table>${[['Giá trị kỳ này',d.tong.ky],['Thuế GTGT',d.tong.vat],['Thu hồi tạm ứng',-d.tong.ta],['Giữ lại',-d.tong.bh],['Đề nghị thanh toán',d.tong.dn]].map(r=>`<tr><td>${r[0]}</td><td>${fm(r[1])} đ</td></tr>`).join('')}</table>`:''}
+   ${(d.ratio||[]).length?`<p class="h"><span style="color:var(--cy)">KIỂM TRA HỢP LÝ (so với lũy kế của bạn)</span></p><table>${d.ratio.map(x=>`<tr><td>${esc(x.ten)} · ${esc(x.lab)}</td><td style="color:${x.bad?'var(--am)':'var(--gr)'}">${x.n.toFixed(1)} / thường ${x.h.toFixed(1)} ${esc(x.unit)}</td></tr>`).join('')}</table>`:''}
    ${d.server?(()=>{const L=SRVLOG.filter(l=>l.id===d.id);return L.length?`<p class="h"><span style="color:var(--cy)">LỊCH SỬ DUYỆT</span></p><ul class="lg">${L.map(l=>`<li>${esc(String(l.t).replace('T',' ').slice(0,16))} · <b>${esc(RNAME[l.r]||l.r)}</b> ${esc({NOP:'nộp',NOP_LAI:'nộp lại',DUYET:'duyệt',TRA_LAI:'trả lại',HUY:'huỷ'}[l.a]||l.a)} (v${esc(l.pb)}) · ${esc(l.e)}${l.y?' — “'+esc(l.y)+'”':''}</li>`).join('')}</ul>`:''})():''}
    ${(d.res.warn||[]).length?`<p class="h"><span style="color:var(--rd)">CẦN KIỂM TRA (${d.res.warn.length})</span></p><ul class="wl">${d.res.warn.slice(0,8).map(w=>`<li><b>${esc(w.l)}</b>: ${esc(w.m)}</li>`).join('')}</ul>${d.res.warn.length>8?'<p class="note">Xem đủ trong sheet Canh_bao của file Excel.</p>':''}`:''}`;
 }
@@ -797,7 +871,7 @@ async function ofProcess(d){OF.cur=d.id;
   let BT,st,map=[],rows=[];
   for(let k=0;k<OF_STEPS.length;k++){
     const [who,txt,ap]=OF_STEPS[k];state[k]=ap?'wait':'run';ofSteps(d,state);d.holder=who;
-    if(ap){if(ONLINE()&&k>4){d.note[k]='Chờ duyệt trên máy chủ';state[k]='';ofSteps(d,state);continue}if(!await ofGate(d,k,state))return}
+    if(ap){if(ONLINE()&&k>4){d.note[k]='Chờ duyệt trên máy chủ';state[k]='';ofSteps(d,state);continue}if(!await ofGate(d,k,state))return;if(k===4)learnFrom(d)}
     else{setNode(who,'run','Đang xử lý');log(`→ ${byId[who].n}: ${txt}`);await sleep(250);
       if(k===0){d.note[k]=`Đợt ${p.pDot}, BBNT ${p.pBBNT||'(chưa có)'}; block, tầng, cao độ đọc ở bước sau`}
       else if(k===1){BT=await bocTach();BT.onLog=(m,c)=>log('   '+m,c);
@@ -815,7 +889,9 @@ async function ofProcess(d){OF.cur=d.id;
       else if(k===7){const g=new Map();map.filter(r=>r.code&&r.nt).forEach(r=>g.set(r.code,(g.get(r.code)||0)+r.K));
         rows=[...g.entries()].map(([c,ky])=>{const x=UP.find(u=>u.c===c);const tr=baseLK(c,+p.pDot);return{c,n:x.n,u:x.u,hd:x.hd,g:x.g,tr,ky,lk:tr+ky,pc:x.hd?(tr+ky)/x.hd*100:0,src:map.filter(r=>r.code===c).map(r=>r.C).join('; ')}});
         d.note[k]=`${rows.length} hạng mục HĐ có khối lượng kỳ này`}
-      else if(k===8){const v=rows.filter(r=>r.pc>100);v.forEach(r=>log(`   ⚠ ${r.c} lũy kế ${r.pc.toFixed(1)}% KL hợp đồng`,'w'));d.note[k]=v.length?`${v.length} hạng mục vượt HĐ${PAR.ps?', tách phần vượt sang phát sinh':''}`:'Không hạng mục nào vượt HĐ'}
+      else if(k===8){const v=rows.filter(r=>r.pc>100);v.forEach(r=>log(`   ⚠ ${r.c} lũy kế ${r.pc.toFixed(1)}% KL hợp đồng`,'w'));
+        const rc=ratioCheck(rows,p.pBlock);rc.forEach(x=>log(`   ${x.bad?'⚠':'✓'} ${x.ten}: ${x.lab} ${x.n.toFixed(1)} ${x.unit} (thường ${x.h.toFixed(1)}, lệch ${(x.dev*100).toFixed(0)}%)`,x.bad?'w':''));
+        d.ratio=rc;d.note[k]=(v.length?`${v.length} hạng mục vượt HĐ${PAR.ps?', tách phần vượt sang phát sinh':''}`:'Không hạng mục nào vượt HĐ')+(rc.length?`; tỷ lệ: ${rc.filter(x=>x.bad).length}/${rc.length} chỉ số lệch quá 35%`:'')}
       else if(k===9){rows.forEach(r=>{r.kyTT=PAR.ps&&r.lk>r.hd?Math.max(0,r.hd-r.tr):r.ky;r.tt=r.kyTT*r.g});const ky=rows.reduce((a,r)=>a+r.tt,0);d.tong={ky};d.rows=rows.map(r=>({c:r.c,ky:r.ky,src:r.src}));d.note[k]=fm(ky)+' đ trước thuế'}
       else if(k===10){const t=d.tong;t.vat=t.ky*PAR.vat/100;t.ta=(t.ky+t.vat)*PAR.ta/100;t.bh=(t.ky+t.vat)*PAR.bh/100;t.dn=t.ky+t.vat-t.ta-t.bh;d.note[k]=`Đề nghị ${fm(t.dn)} đ (VAT ${PAR.vat}%, thu hồi ${PAR.ta}%, giữ lại ${PAR.bh}%)`;ofShow(d)}
       else if(k===12){const {wb,name}=await BT.makeWb();ofSheets(wb,d,rows);d._wb=wb;d.xname=ONLINE()?name.replace(/^DBKL/,'HSTT'):name.replace(/^DBKL/,'HSTT_'+d.id);d.note[k]='Sheet DBKL, cốt thép, KLHT kỳ này, đề nghị thanh toán'}
@@ -825,7 +901,7 @@ async function ofProcess(d){OF.cur=d.id;
     setNode(who,'done','Hoàn tất');state[k]='done';ofSteps(d,state);ofRender();
   }
   if(ONLINE()){log('→ Nộp hồ sơ lên máy chủ (kèm file Excel)…');
-    const r=await api('submit',{dossier:{id:d.srvId||'',dot:+p.pDot,file:d.file,block:p.pBlock,tang:p.pTang,tong_ky:d.tong?.ky||0,tong_dn:d.tong?.dn||0,data:{p,note:d.note,res:d.res,rows:d.rows,tong:d.tong}},excel:d._buf?abToB64(d._buf):'',excelName:d.xname||''});
+    const r=await api('submit',{dossier:{id:d.srvId||'',dot:+p.pDot,file:d.file,block:p.pBlock,tang:p.pTang,tong_ky:d.tong?.ky||0,tong_dn:d.tong?.dn||0,data:{p,note:d.note,res:d.res,rows:d.rows,tong:d.tong,ratio:d.ratio}},excel:d._buf?abToB64(d._buf):'',excelName:d.xname||''});
     delete d._buf;const nd=fromSrv(r);if(OF.blob[d.id]){OF.blob[nd.id]=OF.blob[d.id];if(nd.id!==d.id)delete OF.blob[d.id]}OF.files[nd.id]=OF.files[d.id];
     OF.list[OF.list.indexOf(d)]=nd;ofRender();ofShow(nd);log(`✓ Đã nộp ${nd.id} (phiên bản ${nd.phien_ban}) → chờ Trưởng QS. Email đã báo người có vai trò Trưởng QS.`,'g');return}
   d.status='xong';d.holder='H1';ofRender();ofShow(d);log(`── ${d.id} HOÀN TẤT: CĐT đã duyệt đề nghị ${fm(d.tong?.dn||0)} đ`,'g');

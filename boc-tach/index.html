@@ -527,18 +527,36 @@ function build(){
     muc(`Chân cơ ${T}`,all,m=>CC.forEach(c=>add(m,{C:c.ten,E:1,H:c.h,I:c.area,Jv:c.h*c.area,L:c.src})),true);
   }
 
-  /* 6. Xây tường: gom theo chiều dày */
+  /* 6. Xây tường: phân theo vật liệu như HSTT đợt 9 (đã học):
+     gạch lỗ ≤100 → HĐ "≤100 gạch ống"; gạch lỗ (cả "đặc và lỗ") ≤200 → "≤200 gạch ống câu gạch đặc";
+     gạch đặc và các hàng gạch đặc treo tường → "≤200 gạch đặc không lỗ"; >200 → "tường đặc 300".
+     Hàng gạch đặc xây trong tường gạch lỗ được trừ ra khỏi tường gạch lỗ ("Trừ tường xây gạch đặc"). */
+  const vlOf=(L,c)=>c.hang?'dac':/LỖ/.test(U(L))?'lo':/ĐẶC/.test(U(L))?'dac':'lo';
+  const WCV=[['lo100','Xây tường dày <=100 mm bằng gạch ống 8x8x18, vữa xi măng Mác 75'],['lo200','Xây tường dày <=200 mm bằng gạch ống 8x8x18 câu gạch đặc không lỗ, vữa xi măng Mác 75'],
+    ['dac200','Xây tường dày <=200 mm bằng gạch đặc không lỗ, vữa xi măng Mác 75'],['d300','Xây tường đặc bằng gạch ống 8x8x18 câu gạch đặc không lỗ dày 300mm, vữa M75']];
+  const wkey=(L,c)=>c.day>200?'d300':vlOf(L,c)==='dac'?'dac200':c.day<=100?'lo100':'lo200';
   const tl=new Map();G.tuong.forEach(o=>{tl.has(o.l)||tl.set(o.l,[]);tl.get(o.l).push(o)});
-  const grp=[[0,100,'Xây tường dày <=100 mm, vữa xi măng Mác 75'],[101,200,'Xây tường dày <=200 mm, vữa xi măng Mác 75'],[201,9999,'Xây tường dày >200 mm, vữa xi măng Mác 75']];
-  for(const [lo,hi,tenCV] of grp){
-    const ls=[...tl.entries()].filter(([,l])=>l[0].c.day>=lo&&l[0].c.day<=hi).sort((a,b)=>a[0].localeCompare(b[0],'vi'));
-    if(!ls.length)continue;work(tenCV,'m3',1);
-    ls.forEach(([L,list])=>{const c=list[0].c,d=c.day/1000;
-      const ten=`Xây tường ${T} ${c.hang?`(${c.hang} hàng gạch đặc)`:c.cote?`(cote +${c.cote.toFixed(3)})`:'(cote đáy dầm sàn)'}_${U(L).replace(/^0AL-/,'').replace(/\s*COTE.*$/,'').toLowerCase().replace(/^./,x=>x.toUpperCase())}`;
-      const H=c.hang?0.04*c.hang+(c.hang-1)*0.01:(c.cote??hVal),Hf=c.hang?`0.04*${c.hang}+${c.hang-1}*0.01`:c.cote!=null?`${c.cote}`:HX;
-      muc(ten,list,m=>groupRows(m,list,o=>String(Math.round(o.len)).padStart(6,'0'),(o,n)=>{const F=Math.round(o.len)/1000;return{C:'Tường',D:'',E:n,F,G:d,H,Hf,Jv:F*d*H}}));
-    });
+  const tangTxt=String(p.pTang||''),HDAC=1.4; // tường "đặc và lỗ": phần gạch đặc cao 1,4 m tính từ sàn (HSTT đợt 9)
+  const isMix=L=>/ĐẶC VÀ LỖ/.test(U(L));
+  const wallMuc=(L,list,neg,part)=>{const c=list[0].c,d=c.day/1000,top=c.cote??hVal,topTxt=c.cote!=null?`cote +${c.cote.toFixed(3)}`:'đáy dầm sàn';
+    let H=c.hang?0.04*c.hang+(c.hang-1)*0.01:top,Hf=c.hang?`0.04*${c.hang}+${c.hang-1}*0.01`:c.cote!=null?`${c.cote}`:HX;
+    if(part==='duoi'){H=HDAC;Hf=String(HDAC)}else if(part==='tren'){H=Math.max(top-HDAC,0);Hf=(c.cote!=null?String(c.cote):HX)+'-'+HDAC}
+    const ten=neg?`Xây tường tầng ${tangTxt}_Trừ tường xây gạch đặc ${c.day}mm`
+      :part==='duoi'?`Xây tường tầng ${tangTxt} (cote +${HDAC.toFixed(3)})_Tường ${c.day}mm`
+      :part==='tren'?`Xây tường tầng ${tangTxt} (cote +${HDAC.toFixed(3)} - ${topTxt})_Tường ${c.day}mm`
+      :`Xây tường tầng ${tangTxt} ${c.hang?`(vị trí treo tường ${c.hang} hàng gạch đặc)`:/SÀN MÔI/.test(U(L))?'(cote +đáy dầm sàn môi)':c.cote!=null?`(${topTxt})`:'(cote đáy dầm sàn)'}_Tường ${c.day}mm`;
+    muc(ten,list,m=>groupRows(m,list,o=>String(Math.round(o.len)).padStart(6,'0'),(o,n)=>{const F=Math.round(o.len)/1000;
+      return{C:neg?'Trừ hàng gạch đặc':/SÀN MÔI/.test(U(L))?'Tường sàn môi':/CẠNH CỬA/.test(U(L))?'Tường cạnh cửa':'Tường',D:'',E:neg?-n:n,F,G:d,H,Hf,Jv:F*d*H,L:neg?'':U(L).replace(/^0AL-/,'')}}),true)};
+  for(const [key,tenCV] of WCV){
+    const ls=[...tl.entries()].filter(([L,l])=>wkey(L,l[0].c)===key).sort((a,b)=>a[0].localeCompare(b[0],'vi'));
+    const ded=key.startsWith('lo')?[...tl.entries()].filter(([L,l])=>l[0].c.hang&&(key==='lo100'?l[0].c.day<=100:l[0].c.day>100&&l[0].c.day<=200)
+      &&[...tl.entries()].some(([L2,l2])=>!l2[0].c.hang&&wkey(L2,l2[0].c)===key&&l2[0].c.day===l[0].c.day)):[];
+    if(!ls.length&&!(key==='dac200'&&[...tl.keys()].some(isMix)))continue;work(tenCV,'m3',1);
+    ls.forEach(([L,list])=>wallMuc(L,list,false,isMix(L)?'tren':''));
+    if(key==='dac200')[...tl.entries()].filter(([L,l])=>isMix(L)&&l[0].c.day<=200).forEach(([L,list])=>wallMuc(L,list,false,'duoi'));
+    ded.forEach(([L,list])=>wallMuc(L,list,true));
   }
+  if(G.tuong.length)WARN.push({lv:'w',l:'Tường xây',m:'Tường chia công việc theo vật liệu như HSTT đợt 9: gạch lỗ (kể cả "đặc và lỗ") vào gạch ống, gạch đặc và hàng gạch đặc treo tường vào gạch đặc; hàng gạch đặc nằm trong tường gạch lỗ đã có dòng "Trừ tường xây gạch đặc"; tường "đặc và lỗ" tách gạch đặc cao 1,4 m từ sàn, phần trên là gạch lỗ. Kiểm tra lại nếu bản vẽ đặt tên layer khác quy ước.',h:'',x:'',y:''});
   /* 7. Layer đánh dấu nhưng không thuộc loại nào: đo chiều dài, diện tích, đếm */
   G.tudo.forEach(o=>(o.closed?G.dien:G.dai).push(o));
   const genL=[['dai','Khối lượng đo chiều dài theo layer','m'],['dien','Khối lượng đo diện tích theo layer','m2'],['dem','Số lượng đếm theo layer','cái']];
@@ -724,7 +742,7 @@ window.BocTach={
   detected:()=>detect(FILES),
   async run(files){await handle(files);return this.state()},
   state:()=>({rows:ROWS.map(r=>({t:r.t,A:r.A,B:r.B,C:r.C,D:r.D,E:r.E,div:r.div,J:r.J,K:r.K,Jv:r.Jv,L:r.L,N:r.N})),
-    cv:ROWS.filter(r=>r.t==='cv').map(c=>({A:c.A,C:c.C,D:c.D,K:c.K,mucs:c.mucs.map(m=>({C:m.C,N:m.N,K:m.K/c.div}))})),
+    cv:ROWS.filter(r=>r.t==='cv').map(c=>({A:c.A,C:c.C,D:c.D,K:c.K,mucs:c.mucs.map(m=>({C:m.C,N:m.N,K:m.K/c.div,kids:[...new Set(m.kids.map(k=>k.C))].slice(0,30)}))})),
     warn:WARN.map(w=>({lv:w.lv,l:w.l,m:w.m})),kpi:{...KPI},layers:LAYERS.map(s=>({l:s.l,k:s.c.k,n:s.n})),files:FILES.map(f=>f.name)}),
   makeWb,
   onLog:null
