@@ -95,6 +95,15 @@ Layer con dạng `<layer>.1` được tính gộp (bản vẽ tầng 2 có `0AL-
 
 Quy tắc bóc và viết diễn giải theo mẫu sheet DBKL của hồ sơ thanh toán HĐ 333A: bố cục cột, ba cấp dòng, cách ghi diễn giải, công thức theo cote, ký hiệu bản vẽ và BBNT, sheet thép.
 
+## Khoanh trục (cách làm hằng ngày)
+
+Thả bản vẽ DWG vào Hộp thư đến trên trang Claim. Bản vẽ hiện ra để khoanh: kéo chuột quanh vùng cần làm hồ sơ (lăn chuột phóng to, Shift + kéo để di chuyển), gõ tên trục nếu bản vẽ không có lưới trục, bấm "✓ Xong". Các bàn tự bóc trong vùng đó, khớp BOQ, chờ duyệt và lập Excel hồ sơ.
+
+- Có lưới trục (vòng tròn ghi tên trục, đường trục) trong bản vẽ hoặc trong file lưới trục thả kèm: vùng tự bắt vào trục, tự đặt tên "trục 1-5/A-D", và chọn nhanh "Từ trục … đến …". Ở chế độ "Mỗi cấu kiện một dòng", mỗi dòng chi tiết tự ghi vị trí, vd "BT TR1 trục 2-3/B-C".
+- Tên vùng ghi vào dòng mục ("2.1 Bổ trụ tầng 2 – trục 1-5/A-D") và cột Phạm vi của hồ sơ.
+- Cùng một bản vẽ làm được nhiều hồ sơ theo từng vùng; vùng trùng với hồ sơ đã có trong cùng đợt bị chặn để không tính hai lần.
+- Vùng khoanh được nhớ theo tên file, lần chạy lại hiện sẵn.
+
 ## Văn phòng khối lượng (trang Claim, tab Sơ đồ Agent)
 
 Thả bản vẽ DWG vào "Hộp thư đến": hồ sơ tự đi qua Kỹ sư KL → Agent đọc bản vẽ, đo bóc (dùng trang Bóc tách chạy ngầm), khớp BOQ hợp đồng → Kỹ sư KL duyệt (sửa được mã BOQ) → đối chiếu BBNT → Trưởng QS duyệt → lũy kế, kiểm soát vượt HĐ, áp đơn giá, VAT / thu hồi tạm ứng / giữ lại → TVGS duyệt → lập Excel (DBKL + KLHT kỳ này + Đề nghị TT) → CĐT duyệt. Mỗi bàn duyệt có nút ✓ Duyệt / ↺ Trả lại; danh sách hồ sơ lưu trong trình duyệt.

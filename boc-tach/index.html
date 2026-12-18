@@ -73,6 +73,21 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
 .note{color:var(--mu);font-size:12px}
 @media(max-width:980px){.wrap{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.zc{margin-top:14px}
+.zbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;font-size:13px}
+.zbar select,.zbar input{background:var(--p2);border:1px solid var(--ln);color:var(--ink);border-radius:7px;padding:5px 7px;font:inherit;font-size:13px}
+.zbar .sm{padding:5px 10px;min-height:32px;font-size:13px}
+#zCv{width:100%;height:440px;display:block;background:#050811;border:1px solid var(--ln);border-radius:10px;touch-action:none;cursor:crosshair}
+.zlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.zchip{display:flex;align-items:center;gap:4px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.45);border-radius:8px;padding:3px 4px 3px 8px;font-size:12.5px}
+.zchip input{background:transparent;border:0;color:var(--ink);font:inherit;width:120px}
+.zchip button{background:none;border:0;color:var(--rd);cursor:pointer;font-size:14px}
+.zhelp{color:var(--mu);font-size:12px}
+body.pick header,body.pick aside,body.pick #drop,body.pick #res{display:none!important}
+body.pick .wrap{display:block;padding:10px}
+body.pick #zCv{height:calc(100vh - 235px)}body.pick .zc{margin:0}
+#zDone{display:none}body.pick #zDone{display:inline-flex}
 </style>
 </head>
 <body>
@@ -127,6 +142,20 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
       <p>Bản vẽ bất kỳ. Layer <span class="mono">0AL-…</span> tự nhận theo tên (cột, vách, dầm, sàn, bổ trụ, lanh tô, giằng, tường, chân cơ); layer khác chọn loại ở tab “Theo layer”. Thả được nhiều file.</p>
       <span class="btn pri file">📂 Chọn file DWG<input type="file" id="inFile" accept=".dwg" multiple></span>
       <div class="log" id="log" aria-live="polite"><div><time>--:--:--</time>Sẵn sàng.</div></div>
+    </div>
+
+    <div class="card zc" id="zCard" hidden>
+      <h2 style="margin-top:0">✍ Khoanh trục <small class="zhelp" id="zInfo"></small></h2>
+      <div class="zbar">
+        <select id="zFile" aria-label="Bản vẽ"></select>
+        <span id="zPick" hidden>Từ trục <select id="zV0"></select>–<select id="zV1"></select> / <select id="zH0"></select>–<select id="zH1"></select> <button class="btn sm" id="zAddAx">+ Thêm vùng</button></span>
+        <button class="btn sm" id="zFit" title="Xem toàn bộ (hoặc nhấp đúp)">⤢ Xem hết</button>
+        <button class="btn sm" id="zClr">Bỏ khoanh, bóc cả bản vẽ</button>
+        <button class="btn pri sm" id="zDone">✓ Xong, bóc vùng đã khoanh</button>
+      </div>
+      <canvas id="zCv" aria-label="Bản vẽ để khoanh vùng"></canvas>
+      <div class="zhelp" style="margin-top:6px">Kéo chuột trái để khoanh vùng · lăn chuột phóng to · giữ Shift hoặc chuột phải để kéo bản vẽ · nhấp đúp xem hết. Có lưới trục thì vùng tự bắt vào trục và tự đặt tên (vd "trục 1-5/A-D"); không có thì gõ tên trục cho vùng. Thả kèm file lưới trục (xref) nếu bản vẽ không có.</div>
+      <div class="zlist" id="zList"></div>
     </div>
 
     <div id="res" hidden>
@@ -278,7 +307,7 @@ async function handle(list){
       const r=await readDwg(f);
       const n=r.items.filter(x=>/^0AL-/i.test(x.l)).length;
       log(`✓ Đọc xong ${r.total.toLocaleString('vi-VN')} đối tượng trong ${(r.ms/1000).toFixed(1)} giây; ${Object.keys(r.layers||{}).length} layer, ${n} đối tượng trên layer 0AL-.`,'g');
-      FILES=FILES.filter(x=>x.name!==r.name);FILES.push({name:r.name,base:r.name.replace(/\.dwg$/i,''),items:r.items,texts:r.texts||[]});
+      FILES=FILES.filter(x=>x.name!==r.name);FILES.push({name:r.name,base:r.name.replace(/\.dwg$/i,''),items:r.items,texts:r.texts||[],circles:r.circles||[]});
     }catch(err){log('✗ '+f.name+': '+err.message,'r')}
   }
   if(FILES.length){
@@ -287,7 +316,9 @@ async function handle(list){
     try{localStorage.setItem('bocTach',JSON.stringify(P()))}catch(_){}$('#hFormula').textContent='H '+hExpr(P());
     const p=P();AUTO_HS=dt.pDaySan==null;
     log(`✓ Tự đọc từ bản vẽ: Block ${p.pBlock} (${dt.src.block||'giữ như cũ'}), tầng ${p.pTang} (${dt.src.tang||'giữ như cũ'})`+(dt.src.cote?`, cote ${p.pCoteDuoi} → ${p.pCoteTren}, dày sàn ${p.pDaySan} (${dt.src.cote})`:', cao độ: bản vẽ không ghi, dùng số đang có'),dt.src.block&&dt.src.tang?'g':'w');
-    log('→ Agent Đo bóc: gom theo layer, đo kích thước…');build();
+    AXES=findAxes();zLoad();if(AXES.length)log(`✓ Đọc lưới trục: ${new Set(AXES.map(a=>a.lab)).size} trục (${AXES.filter(a=>a.o==='V').map(a=>a.lab).sort(lcmp).join(', ')} / ${AXES.filter(a=>a.o==='H').map(a=>a.lab).sort(lcmp).join(', ')})`,'g');
+    if(ZONES.length)log(`✍ Dùng lại ${ZONES.length} vùng đã khoanh lần trước cho bản vẽ này: ${ZONES.map(zLab).join('; ')}`);
+    log('→ Agent Đo bóc: gom theo layer, đo kích thước…');build();zUI();
     if(ROWS.length)log('✓ Đã tạo dòng DBKL. Kiểm tra tab "Cảnh báo" trước khi dùng.','g');
     else{      const gy=LAYERS.filter(x=>x.c.goiY).slice(0,6).map(x=>x.l);
       log(`⚠ Bản vẽ không có layer 0AL- nên chưa biết bóc layer nào. Mở tab "Theo layer", chọn loại (cột, vách, dầm, sàn, tường…) cho layer cần bóc${gy.length?'; layer tên giống cấu kiện: '+gy.join('; '):''}.`,'w');
@@ -313,19 +344,22 @@ function build(){
   const G={botru:[],lanhto:[],giang:[],tuong:[],chanco:[],cot:[],vach:[],dam:[],san:[],vksan:[],vkthanh:[],btday:[],truvk:[],lomo:[],tudo:[],dai:[],dien:[],dem:[]};const seen=new Set();let ndup=0;LAYERS=[];WARN=[];
   const layerStat={};
   for(const F of FILES){
-    const cp=findCopies(F.items,classify);
+    const zs=ZONES.filter(z=>z.f===F.name);let nOut=0;
+    const cp=zs.length?{drop:new Set(),vec:[]}:findCopies(F.items,classify);
+    if(zs.length)WARN.push({lv:'w',l:F.base,m:`Chỉ bóc trong ${zs.length} vùng khoanh: ${zs.map(zLab).join('; ')}`,h:'',x:'',y:''});
     if(cp.drop.size)WARN.push({lv:'r',l:F.base,m:`Bỏ ${cp.drop.size} đối tượng nằm ở khung bản vẽ vẽ lặp (dời ${cp.vec.map(e=>`${fmt(e.dx/1000,1)} m; ${fmt(e.dy/1000,1)} m`).join(' / ')}). Nếu khung đó là phần khác thật thì chọn "Không bỏ khung lặp"`,h:'',x:'',y:''});
     const noDrop=$('#keepCopy')?.checked;
     for(const [ii,it] of F.items.entries()){
       if(!noDrop&&cp.drop.has(ii))continue;
+      if(zs.length){if(!it.v.length)continue;const bb=it.ins!=null?{cx:it.v[0][0],cy:it.v[0][1]}:bbox(it.v);const z=zIn(zs,bb.cx,bb.cy);if(!z){nOut++;continue}it._z=zLab(z)}else it._z=null;
       const c=classify(it.l);const key=F.name+'|'+it.l;
       const st=layerStat[key]||(layerStat[key]={file:F.base,l:it.l,c,n:0,len:0,lbl:[]});
-      if(it.ins!=null){st.n++;if(c.k==='dem')G.dem.push({file:F,l:it.l,c,h:it.h,len:0,area:0,b:{cx:it.v[0][0],cy:it.v[0][1],w:0,h:0},v:it.v,blk:it.ins});continue}
+      if(it.ins!=null){st.n++;if(c.k==='dem')G.dem.push({file:F,l:it.l,c,h:it.h,len:0,area:0,b:{cx:it.v[0][0],cy:it.v[0][1],w:0,h:0},v:it.v,blk:it.ins,zone:it._z});continue}
       if(it.v.length<2)continue;
       if(c.k!=='bo'){const kk=it.l+'|'+it.v.map(q=>Math.round(q[0])+','+Math.round(q[1])).sort().join(';');if(seen.has(kk)){ndup++;continue}seen.add(kk)}
       const L=plen(it.v,it.c);st.n++;st.len+=L;
       if(c.k==='bo')continue;
-      const b=bbox(it.v);const o={file:F,l:it.l,c,h:it.h,len:L,b,v:it.v};
+      const b=bbox(it.v);const o={file:F,l:it.l,c,h:it.h,len:L,b,v:it.v,zone:it._z};
       o.closed=it.c||(it.v.length>3&&Math.hypot(it.v[0][0]-it.v.at(-1)[0],it.v[0][1]-it.v.at(-1)[1])<1);
       if(!o.closed&&it.v.length>=3&&AREA_K.has(c.k)){o.closed=true;o.autoClose=true;o.len=plen(it.v,true);st.len+=o.len-L}
       o.area=o.closed?Math.abs(it.v.reduce((s,q,i)=>{const n=it.v[(i+1)%it.v.length];return s+q[0]*n[1]-n[0]*q[1]},0))/2:0;
@@ -341,7 +375,8 @@ function build(){
       if((c.k==='lanhto'||c.k==='giang')&&(L<80||L>8000))WARN.push({lv:'w',l:it.l,m:`Chiều dài ${Math.round(L)} mm bất thường`,h:it.h,x:b.cx,y:b.cy});
     }
     // nhãn số đo ghi trên bản vẽ (vd "460.554 m", "19.227 m2") và nhãn kích thước chân cơ ("80X200MM")
-    for(const t of (F.texts||[])){const st=layerStat[F.name+'|'+t.l];if(!st)continue;const x=LBL(t.t);if(x)st.lbl.push(x);
+    if(nOut)WARN.push({lv:'w',l:F.base,m:`Bỏ ${nOut} đối tượng nằm ngoài vùng khoanh`,h:'',x:'',y:''});
+    for(const t of (F.texts||[])){const st=layerStat[F.name+'|'+t.l];if(!st)continue;if(zs.length&&!zIn(zs,t.x,t.y))continue;const x=LBL(t.t);if(x)st.lbl.push(x);
       const kk=U(t.t).match(/(\d+)\s*X\s*(\d+)\s*MM/);if(kk&&classify(t.l).k==='chanco')st.kt=[+kk[1],+kk[2]]}
   }
   LAYERS=Object.values(layerStat).sort((a,b)=>(b.c.mark-a.c.mark)||((b.c.k!=='bo')-(a.c.k!=='bo'))||b.n-a.n||a.l.localeCompare(b.l,'vi'));
@@ -379,14 +414,16 @@ function build(){
   const work=(ten,dv,div)=>{cv={t:'cv',A:++ncv,C:ten,D:dv,div,mucs:[]};ROWS.push(cv);mi=0};
   function muc(ten,list,detail,noNum){
     if(!list.length)return;mi++;
-    const m={t:'muc',B:p.pBV,C:noNum?`${mucNo}. ${ten}`:`${mucNo}.${mi} ${ten}`,D:'Số tầng',E:soTang,L:ghiChuDot,N:p.pBBNT,R:[...new Set(list.map(o=>o.file.base))].join('; '),kids:[]};
+    const zl=[...new Set(list.map(o=>o.zone).filter(Boolean))],zs=zl.length?' – '+zl.join('; '):'';
+    const m={t:'muc',B:p.pBV,C:(noNum?`${mucNo}. ${ten}`:`${mucNo}.${mi} ${ten}`)+zs,D:'Số tầng',E:soTang,L:ghiChuDot,N:p.pBBNT,R:[...new Set(list.map(o=>o.file.base))].join('; '),kids:[]};
     ROWS.push(m);cv.mucs.push(m);detail(m);
     m.J=m.kids.reduce((s,r)=>s+r.Jv,0);m.K=m.kids.reduce((s,r)=>s+r.Jv*r.E,0)*soTang;}
   const add=(m,r)=>{r.t='ct';r.B=r.B??p.pBV;m.kids.push(r);ROWS.push(r);return r};
   function groupRows(m,list,keyFn,rowFn){
-    if(mode==='tung'){list.slice().sort((a,b)=>b.b.cy-a.b.cy||a.b.cx-b.b.cx).forEach(o=>{const r=rowFn(o,1);r.L=`X=${Math.round(o.b.cx)} Y=${Math.round(o.b.cy)}`;add(m,r)});return}
-    const g=new Map();list.forEach(o=>{const k=keyFn(o);g.has(k)||g.set(k,{o,n:0});g.get(k).n++});
-    [...g.entries()].sort((a,b)=>a[0].localeCompare(b[0],'vi',{numeric:true})).forEach(([,{o,n}])=>add(m,rowFn(o,n)));}
+    if(mode==='tung'){list.slice().sort((a,b)=>b.b.cy-a.b.cy||a.b.cx-b.b.cx).forEach(o=>{const r=rowFn(o,1);const tg=axTag(o.b.cx,o.b.cy);if(tg)r.C+=` trục ${tg}`;r.L=`X=${Math.round(o.b.cx)} Y=${Math.round(o.b.cy)}`;add(m,r)});return}
+    const mz=new Set(list.map(o=>o.zone).filter(Boolean)).size>1;
+    const g=new Map();list.forEach(o=>{const k=(mz?o.zone+'|':'')+keyFn(o);g.has(k)||g.set(k,{o,n:0});g.get(k).n++});
+    [...g.entries()].sort((a,b)=>a[0].localeCompare(b[0],'vi',{numeric:true})).forEach(([,{o,n}])=>{const r=rowFn(o,n);if(mz)r.C+=` (${o.zone})`;add(m,r)});}
   const LEFT='LEFT(D{r},3)/1000',RIGHT='RIGHT(D{r},3)/1000',HX=hx.replace(/^=/,'');
   const lenKey=o=>o.c.code+'|'+String(Math.round(o.len)).padStart(6,'0');
   const T=`tầng ${p.pTang}`;
@@ -736,6 +773,114 @@ $('#btnXlsx').onclick=async()=>{
 };
 /* ---------- API cho trang Claim (hệ thống văn phòng) ----------
    Trang Claim nhúng trang này trong khung ẩn và gọi: setParams → run(files) → state() → makeWb(). */
+/* ---------- khoanh trục: lưới trục, vùng khoanh, tên trục trong diễn giải ---------- */
+let ZONES=[],AXES=[];const ZV={s:1,tx:0,ty:0,f:null,drag:null,done:null};let zPaths={};
+const zKey=f=>'bocZone|'+f;
+const lsort=(a,b)=>a.c-b.c;
+const cov=(a,v)=>a.a1-a.a0>1000?v>=a.a0-3000&&v<=a.a1+3000:Math.abs(v-a.a0)<80000;
+function findAxes(){
+  const out=[];
+  for(const F of FILES){
+    const C=F.circles||[],T=(F.texts||[]).filter(t=>t.ax&&isFinite(t.x)&&isFinite(t.y));
+    if(!C.length||!T.length)continue;
+    const cell=2500,idx=new Map();C.forEach(c=>{const k=Math.floor(c.x/cell)+','+Math.floor(c.y/cell);if(!idx.has(k))idx.set(k,[]);idx.get(k).push(c)});
+    const B=new Map(),cnt=new Map();
+    for(const t of T){const gx=Math.floor(t.x/cell),gy=Math.floor(t.y/cell);let best=null,bd=1e9;
+      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const c of idx.get((gx+i)+','+(gy+j))||[]){const d=Math.hypot(c.x-t.x,c.y-t.y);if(d<c.r*0.95&&d<bd){bd=d;best=c}}
+      if(best){cnt.set(best,(cnt.get(best)||0)+1);if(!B.has(best))B.set(best,{lab:String(t.t).toUpperCase(),x:best.x,y:best.y,r:best.r})}}
+    for(const c of cnt.keys())if(cnt.get(c)>1)B.delete(c);   // vòng có 2 chữ là ký hiệu mặt cắt, không phải trục
+    const bub=[...B.values()];if(bub.length<2)continue;
+    const lines=[];for(const it of F.items){if(it.ins!=null||it.v.length!==2)continue;const [a,b]=it.v,L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L>3000)lines.push({a,b,L})}
+    for(const u of bub){let o=null,c=0,a0=0,a1=0;
+      for(const l of lines){if(l.L<u.r*8)continue;
+        for(const [p,q] of [[l.a,l.b],[l.b,l.a]]){if(Math.hypot(p[0]-u.x,p[1]-u.y)>u.r*1.8)continue;
+          const dx=q[0]-p[0],dy=q[1]-p[1];
+          if(Math.abs(dx)<l.L*0.02&&Math.abs(p[0]-u.x)<u.r*0.3){o='V';c=(p[0]+q[0])/2;a0=Math.min(p[1],q[1]);a1=Math.max(p[1],q[1])}
+          else if(Math.abs(dy)<l.L*0.02&&Math.abs(p[1]-u.y)<u.r*0.3){o='H';c=(p[1]+q[1])/2;a0=Math.min(p[0],q[0]);a1=Math.max(p[0],q[0])}
+          if(o)break}
+        if(o)break}
+      if(!o){const rw=bub.filter(w=>Math.abs(w.y-u.y)<u.r&&Math.abs(w.r-u.r)<u.r*0.2),cl=bub.filter(w=>Math.abs(w.x-u.x)<u.r&&Math.abs(w.r-u.r)<u.r*0.2);
+        const ok=(A,k)=>{if(A.length<3||new Set(A.map(w=>w.lab)).size!==A.length)return false;const v=A.map(w=>w[k]).sort((p,q)=>p-q);return v.every((x,i)=>!i||x-v[i-1]>=u.r*6)};
+        if(ok(rw,'x')&&rw.length>=cl.length){o='V';c=u.x;a0=a1=u.y}else if(ok(cl,'y')){o='H';c=u.y;a0=a1=u.x}}
+      if(o)out.push({lab:u.lab,o,c,a0,a1})}
+  }
+  const M=[];out.forEach(a=>{const m=M.find(b=>b.o===a.o&&b.lab===a.lab&&Math.abs(b.c-a.c)<100&&a.a0<=b.a1+60000&&a.a1>=b.a0-60000);if(m){m.a0=Math.min(m.a0,a.a0);m.a1=Math.max(m.a1,a.a1)}else M.push({...a})});
+  return M}
+function axSide(list,v){if(!list.length)return '';
+  const near=list.reduce((m,a)=>Math.abs(a.c-v)<Math.abs(m.c-v)?a:m);if(Math.abs(near.c-v)<=300)return near.lab;
+  const L=list.filter(a=>a.c<v).sort(lsort).at(-1),R=list.filter(a=>a.c>v).sort(lsort)[0];
+  return L&&R&&R.c-L.c<20000?L.lab+'-'+R.lab:''}
+function axTag(x,y){if(!AXES.length)return '';
+  const v=axSide(AXES.filter(a=>a.o==='V'&&cov(a,y)),x),h=axSide(AXES.filter(a=>a.o==='H'&&cov(a,x)),y);
+  return v&&h?`${v}/${h}`:(v||h)}
+const lcmp=(a,b)=>String(a).localeCompare(String(b),'vi',{numeric:true});
+function zName(z){const my=(z.y0+z.y1)/2,mx=(z.x0+z.x1)/2;
+  const V=AXES.filter(a=>a.o==='V'&&a.c>=z.x0-300&&a.c<=z.x1+300&&cov(a,my)).sort(lsort),H=AXES.filter(a=>a.o==='H'&&a.c>=z.y0-300&&a.c<=z.y1+300&&cov(a,mx)).sort(lsort);
+  const rg=A=>!A.length?'':A.length===1?A[0].lab:[A[0].lab,A.at(-1).lab].sort(lcmp).join('-');
+  const v=rg(V),h=rg(H);return v||h?'trục '+[v,h].filter(Boolean).join('/'):''}
+function zSnap(z){const my=(z.y0+z.y1)/2,mx=(z.x0+z.x1)/2;let n=0;
+  const sn=(val,o,along)=>{const c=AXES.filter(a=>a.o===o&&cov(a,along)).reduce((m,a)=>!m||Math.abs(a.c-val)<Math.abs(m.c-val)?a:m,null);if(c&&Math.abs(c.c-val)<1500){n++;return c.c}return val};
+  z.x0=sn(z.x0,'V',my);z.x1=sn(z.x1,'V',my);z.y0=sn(z.y0,'H',mx);z.y1=sn(z.y1,'H',mx);z.snap=n>0;return z}
+const zLab=z=>z.name||('vùng '+(ZONES.filter(q=>q.f===z.f).indexOf(z)+1));
+function zIn(zs,x,y){return zs.find(z=>{const t=z.snap?250:0;return x>=z.x0-t&&x<=z.x1+t&&y>=z.y0-t&&y<=z.y1+t})||null}
+function zSave(){const by={};FILES.forEach(F=>by[F.name]=[]);ZONES.forEach(z=>(by[z.f]=by[z.f]||[]).push(z));try{for(const f in by)by[f].length?localStorage.setItem(zKey(f),JSON.stringify(by[f])):localStorage.removeItem(zKey(f))}catch(_){}}
+function zLoad(){ZONES=[];FILES.forEach(F=>{try{(JSON.parse(localStorage.getItem(zKey(F.name))||'[]')).forEach(z=>ZONES.push({...z,f:F.name}))}catch(_){}})}
+const zcv=$('#zCv');
+function zPrep(){zPaths={};for(const F of FILES){const a=new Path2D(),b=new Path2D();let e=null;
+  for(const it of F.items){if(it.ins!=null||it.v.length<2)continue;const k=classify(it.l).k,P=k==='bo'?b:a;P.moveTo(it.v[0][0],it.v[0][1]);for(let i=1;i<it.v.length;i++)P.lineTo(it.v[i][0],it.v[i][1]);if(it.c)P.closePath();
+    if(k!=='bo')for(const q of it.v)e=e?[Math.min(e[0],q[0]),Math.min(e[1],q[1]),Math.max(e[2],q[0]),Math.max(e[3],q[1])]:[q[0],q[1],q[0],q[1]]}
+  if(!e){const xs=[],ys=[];F.items.forEach(it=>{if(it.v[0]){xs.push(it.v[0][0]);ys.push(it.v[0][1])}});xs.sort((p,q)=>p-q);ys.sort((p,q)=>p-q);const pc=(A,f)=>A[Math.floor((A.length-1)*f)]||0;e=[pc(xs,.02),pc(ys,.02),pc(xs,.98),pc(ys,.98)]}
+  zPaths[F.name]={a,b,e}}}
+function zFit(){const P=zPaths[ZV.f];if(!P)return;const W=zcv.clientWidth||800,H=zcv.clientHeight||440,[x0,y0,x1,y1]=P.e;
+  ZV.s=Math.min(W/Math.max(1,x1-x0),H/Math.max(1,y1-y0))*0.92;ZV.tx=W/2-(x0+x1)/2*ZV.s;ZV.ty=H/2+(y0+y1)/2*ZV.s;zDraw()}
+const w2s=(x,y)=>[x*ZV.s+ZV.tx,-y*ZV.s+ZV.ty],s2w=(sx,sy)=>[(sx-ZV.tx)/ZV.s,-(sy-ZV.ty)/ZV.s];
+function zDraw(){const P=zPaths[ZV.f],dpr=devicePixelRatio||1,W=zcv.clientWidth,H=zcv.clientHeight;if(!W)return;
+  if(zcv.width!==Math.round(W*dpr)||zcv.height!==Math.round(H*dpr)){zcv.width=Math.round(W*dpr);zcv.height=Math.round(H*dpr)}
+  const c=zcv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,zcv.width,zcv.height);if(!P)return;
+  c.setTransform(ZV.s*dpr,0,0,-ZV.s*dpr,ZV.tx*dpr,ZV.ty*dpr);c.lineWidth=1/ZV.s;
+  c.strokeStyle='rgba(131,147,173,.33)';c.stroke(P.b);c.strokeStyle='#22d3ee';c.stroke(P.a);
+  c.setLineDash([8/ZV.s,6/ZV.s]);c.strokeStyle='rgba(251,113,133,.75)';
+  AXES.forEach(a=>{const e0=a.a1-a.a0>1000?a.a0:a.a0-40000,e1=a.a1-a.a0>1000?a.a1:a.a0+40000;c.beginPath();if(a.o==='V'){c.moveTo(a.c,e0);c.lineTo(a.c,e1)}else{c.moveTo(e0,a.c);c.lineTo(e1,a.c)}c.stroke()});
+  c.setLineDash([]);const zs=ZONES.filter(z=>z.f===ZV.f);
+  zs.forEach(z=>{c.fillStyle='rgba(52,211,153,.13)';c.fillRect(z.x0,z.y0,z.x1-z.x0,z.y1-z.y0);c.strokeStyle='#34d399';c.lineWidth=2/ZV.s;c.strokeRect(z.x0,z.y0,z.x1-z.x0,z.y1-z.y0)});
+  c.setTransform(dpr,0,0,dpr,0,0);c.font='600 12px system-ui,sans-serif';c.textBaseline='middle';
+  AXES.forEach(a=>{const e1=a.a1-a.a0>1000?a.a1:a.a0;const [sx,sy]=a.o==='V'?w2s(a.c,e1):w2s(a.a1-a.a0>1000?a.a0:a.a0,a.c);
+    c.fillStyle='rgba(251,113,133,.95)';c.beginPath();c.arc(sx,sy,10,0,7);c.fill();c.fillStyle='#070b14';c.textAlign='center';c.fillText(a.lab,sx,sy+.5)});
+  zs.forEach(z=>{const [sx,sy]=w2s(z.x0,z.y1);const t=zLab(z);c.textAlign='left';const w=c.measureText(t).width+10;c.fillStyle='#34d399';c.fillRect(sx,sy-18,w,16);c.fillStyle='#04120c';c.fillText(t,sx+5,sy-10)});
+  const d=ZV.drag;if(d&&!d.pan){c.strokeStyle='#fbbf24';c.setLineDash([5,4]);c.lineWidth=1.5;c.strokeRect(d.x0,d.y0,d.x1-d.x0,d.y1-d.y0);c.setLineDash([])}}
+function zList(){const zs=ZONES.filter(z=>z.f===ZV.f);
+  $('#zList').innerHTML=zs.length?zs.map((z,i)=>`<span class="zchip">▢ <input data-zi="${ZONES.indexOf(z)}" value="${esc(z.name||'')}" placeholder="vd trục 1-5/A-D" aria-label="Tên vùng ${i+1}"><button data-zx="${ZONES.indexOf(z)}" title="Bỏ vùng này">✕</button></span>`).join(''):'<span class="zhelp">Chưa khoanh: đang bóc cả bản vẽ.</span>'}
+function zChanged(focusNew){zSave();zList();zDraw();if(FILES.length)build();
+  if(focusNew){const ins=[...document.querySelectorAll('#zList input')].at(-1);if(ins&&!ins.value)ins.focus()}}
+function zAdd(z){zSnap(z);z.name=zName(z);ZONES.push(z);log(`✍ Khoanh ${z.name||'vùng mới (chưa có tên trục: gõ tên trục ở ô dưới bản vẽ)'} trên ${ZV.f}`,'g');zChanged(!z.name)}
+function zUI(){
+  AXES=findAxes();zPrep();
+  $('#zFile').innerHTML=FILES.map(F=>`<option>${esc(F.name)}</option>`).join('');$('#zFile').hidden=FILES.length<2;
+  if(!FILES.some(F=>F.name===ZV.f))ZV.f=(FILES.find(F=>F.items.some(it=>classify(it.l).k!=='bo'))||FILES[0]).name;$('#zFile').value=ZV.f;
+  const nV=AXES.filter(a=>a.o==='V'),nH=AXES.filter(a=>a.o==='H');
+  $('#zInfo').textContent=AXES.length?`· đọc được ${new Set(nV.map(a=>a.lab)).size} trục dọc, ${new Set(nH.map(a=>a.lab)).size} trục ngang`:'· bản vẽ không có lưới trục: khoanh rồi gõ tên trục';
+  const opt=A=>[...new Set(A.map(a=>a.lab))].sort(lcmp).map(l=>`<option>${esc(l)}</option>`).join('');
+  $('#zPick').hidden=!AXES.length;['zV0','zV1'].forEach((k,i)=>{$('#'+k).innerHTML=opt(nV);const o=$('#'+k).options;if(i&&o.length)o[o.length-1].selected=true});
+  ['zH0','zH1'].forEach((k,i)=>{$('#'+k).innerHTML=opt(nH);const o=$('#'+k).options;if(i&&o.length)o[o.length-1].selected=true});
+  $('#zCard').hidden=false;zList();requestAnimationFrame(zFit)}
+$('#zFile').addEventListener('change',e=>{ZV.f=e.target.value;zList();zFit()});
+$('#zFit').addEventListener('click',zFit);
+$('#zClr').addEventListener('click',()=>{ZONES=ZONES.filter(z=>z.f!==ZV.f);log('Bỏ các vùng khoanh: bóc cả bản vẽ '+ZV.f);zChanged()});
+$('#zAddAx').addEventListener('click',()=>{const [cx,cy]=s2w(zcv.clientWidth/2,zcv.clientHeight/2);
+  const pick=(o,lab,along)=>AXES.filter(a=>a.o===o&&a.lab===lab).reduce((m,a)=>!m||(cov(a,along)&&!cov(m,along))||Math.abs(a.c-(o==='V'?cx:cy))<Math.abs(m.c-(o==='V'?cx:cy))?a:m,null);
+  const e=zPaths[ZV.f]?.e||[0,0,0,0];const v0=pick('V',$('#zV0').value,cy),v1=pick('V',$('#zV1').value,cy),h0=pick('H',$('#zH0').value,cx),h1=pick('H',$('#zH1').value,cx);
+  const z={f:ZV.f,x0:v0&&v1?Math.min(v0.c,v1.c):e[0],x1:v0&&v1?Math.max(v0.c,v1.c):e[2],y0:h0&&h1?Math.min(h0.c,h1.c):e[1],y1:h0&&h1?Math.max(h0.c,h1.c):e[3]};zAdd(z)});
+$('#zList').addEventListener('change',e=>{const i=e.target.dataset.zi;if(i==null)return;ZONES[+i].name=e.target.value.trim();zChanged()});
+$('#zList').addEventListener('click',e=>{const i=e.target.dataset.zx;if(i==null)return;ZONES.splice(+i,1);zChanged()});
+zcv.addEventListener('contextmenu',e=>e.preventDefault());
+zcv.addEventListener('pointerdown',e=>{zcv.setPointerCapture(e.pointerId);ZV.drag={pan:e.shiftKey||e.button!==0,x0:e.offsetX,y0:e.offsetY,x1:e.offsetX,y1:e.offsetY,tx:ZV.tx,ty:ZV.ty}});
+zcv.addEventListener('pointermove',e=>{const d=ZV.drag;if(!d)return;d.x1=e.offsetX;d.y1=e.offsetY;if(d.pan){ZV.tx=d.tx+d.x1-d.x0;ZV.ty=d.ty+d.y1-d.y0}zDraw()});
+zcv.addEventListener('pointerup',()=>{const d=ZV.drag;ZV.drag=null;if(d&&!d.pan&&Math.abs(d.x1-d.x0)>6&&Math.abs(d.y1-d.y0)>6){const [ax,ay]=s2w(d.x0,d.y0),[bx,by]=s2w(d.x1,d.y1);zAdd({f:ZV.f,x0:Math.min(ax,bx),x1:Math.max(ax,bx),y0:Math.min(ay,by),y1:Math.max(ay,by)})}else zDraw()});
+zcv.addEventListener('wheel',e=>{e.preventDefault();const k=Math.exp(-e.deltaY*0.0015),[wx,wy]=s2w(e.offsetX,e.offsetY);ZV.s*=k;ZV.tx=e.offsetX-wx*ZV.s;ZV.ty=e.offsetY+wy*ZV.s;zDraw()},{passive:false});
+zcv.addEventListener('dblclick',zFit);
+addEventListener('resize',()=>zDraw());
+$('#zDone').addEventListener('click',()=>{document.body.classList.remove('pick');const r=ZV.done;ZV.done=null;r&&r(ZONES.map(z=>({...z})))});
+
 window.BocTach={
   setParams(o){for(const [k,v] of Object.entries(o||{})){const e=$('#'+k);if(e&&v!=null)e.value=v}onParam()},
   params:()=>P(),
@@ -745,6 +890,10 @@ window.BocTach={
     cv:ROWS.filter(r=>r.t==='cv').map(c=>({A:c.A,C:c.C,D:c.D,K:c.K,mucs:c.mucs.map(m=>({C:m.C,N:m.N,K:m.K/c.div,kids:[...new Set(m.kids.map(k=>k.C))].slice(0,30)}))})),
     warn:WARN.map(w=>({lv:w.lv,l:w.l,m:w.m})),kpi:{...KPI},layers:LAYERS.map(s=>({l:s.l,k:s.c.k,n:s.n})),files:FILES.map(f=>f.name)}),
   makeWb,
+  zones:()=>ZONES.map(z=>({...z,label:zLab(z)})),axes:()=>AXES.slice(),
+  setZones(z){ZONES=(z||[]).filter(q=>FILES.some(F=>F.name===q.f)).map(q=>({...q}));zSave();zList();zDraw();if(FILES.length)build()},
+  _t:{files:()=>FILES,rerun(){AXES=findAxes();build();zUI()}},
+  pick(){document.body.classList.add('pick');setTimeout(()=>{zList();zFit()},60);return new Promise(r=>{ZV.done=r})},
   onLog:null
 };
 onParam();

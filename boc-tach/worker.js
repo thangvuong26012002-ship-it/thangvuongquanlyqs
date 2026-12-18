@@ -22,6 +22,9 @@ self.onmessage = async (e) => {
     const layers = {};
     const items = [];
     const texts = [];
+    const circles = [];
+    const AXL = /^(?:[A-Z]{1,2}|\d{1,2}[A-Z]?|[A-Z]\d{1,2}|\d{1,2}[.\-]\d{1,2})'?$/i;
+    let nax = 0;
     const clean = (t) => String(t || '').replace(/\\[A-Za-z][^;\\{}]*;/g, '').replace(/[{}]/g, '').replace(/\\P/g, ' ').trim();
     for (const x of ents) {
       const L = String(x.layer || '').normalize('NFC');
@@ -32,9 +35,14 @@ self.onmessage = async (e) => {
         items.push({ l: L, h: x.handle, c: ((x.flag & 1) === 1 || (x.flag & 512) === 512), v: x.vertices.map((p) => [p.x, p.y]) });
       } else if (x.type === 'LINE' && x.startPoint && x.endPoint) {
         items.push({ l: L, h: x.handle, c: false, v: [[x.startPoint.x, x.startPoint.y], [x.endPoint.x, x.endPoint.y]] });
-      } else if ((x.type === 'TEXT' || x.type === 'MTEXT')) {
-        const t = clean(x.text ?? x.contents);
-        const p = x.insertionPoint || x.startPoint || {};
+      } else if (x.type === 'CIRCLE' && x.center) {
+        if (circles.length < 30000 && x.radius >= 100 && x.radius <= 2500) circles.push({ l: L, x: x.center.x, y: x.center.y, r: x.radius });
+      } else if ((x.type === 'TEXT' || x.type === 'MTEXT' || x.type === 'ATTRIB')) {
+        const src = x.type === 'ATTRIB' && x.text && typeof x.text === 'object' ? x.text : x;
+        const t = clean(typeof src.text === 'string' ? src.text : (src.contents ?? x.contents));
+        const al = (src.halign || src.valign) && src.endPoint ? src.endPoint : null;
+        const p = al || x.insertionPoint || src.startPoint || {};
+        if (t && t.length <= 5 && AXL.test(t) && nax < 20000) { nax++; texts.push({ l: L, t, x: p.x, y: p.y, ax: 1 }); continue; }
         if (t && (mark || /\d\s*[xX×*]\s*\d|\d\s*m2?\b|[+-]\s?\d{1,3}[.,]\d{3}|TẦNG|HẦM|BLOCK|MÁI/i.test(t)) && texts.length < 20000) texts.push({ l: L, t, x: p.x, y: p.y });
       } else if (x.type === 'INSERT' && x.insertionPoint) {
         items.push({ l: L, h: x.handle, c: false, ins: x.name || x.blockName || '', v: [[x.insertionPoint.x, x.insertionPoint.y]] });
@@ -42,7 +50,7 @@ self.onmessage = async (e) => {
         items.push({ l: L, h: x.handle, c: ((x.flag & 1) === 1 || (x.flag & 512) === 512), v: x.vertices.map((p) => [p.x ?? p.point?.x, p.y ?? p.point?.y]) });
       }
     }
-    self.postMessage({ type: 'done', id, name, ms: Math.round(performance.now() - t0), total: ents.length, layers, items, texts });
+    self.postMessage({ type: 'done', id, name, ms: Math.round(performance.now() - t0), total: ents.length, layers, items, texts, circles });
   } catch (err) {
     self.postMessage({ type: 'error', id, name, err: String((err && err.message) || err) });
   }

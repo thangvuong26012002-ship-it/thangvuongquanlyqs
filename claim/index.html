@@ -134,6 +134,8 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
 @keyframes pl{50%{opacity:.35}}
 
 .office{margin-bottom:12px;padding:10px 12px}
+.pickOv{position:fixed;inset:3vh 3vw;width:94vw;height:94vh;z-index:60;border:1px solid var(--ln,#1e2a44);border-radius:14px;background:#070b14;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+#pickBg{position:fixed;inset:0;background:rgba(2,4,10,.7);z-index:59}
 .ofBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ofT{font-size:12px;font-weight:700;color:var(--am);letter-spacing:.3px;white-space:nowrap}
 .ofDrop{flex:1 1 260px;display:flex;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:6px 12px;font-size:12.5px;cursor:pointer;position:relative;border-radius:10px}
@@ -249,12 +251,13 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
           <label class="ofF ofB">BBNT<input data-o="pBBNT" placeholder="mã BBNT, trống = chưa NT"></label>
           <button class="btn sm" id="ofTotal" disabled title="Gộp mọi hồ sơ đã được CĐT duyệt của đợt này thành một file">⬇ Hồ sơ tổng đợt</button>
           <button class="btn sm" id="ofCfgBtn" title="Máy chủ Google, nạp dữ liệu HĐ, chốt đợt">⚙</button>
-          <span class="ofHint" title="Block, tầng, số tầng, cote sàn và dày sàn tự đọc từ bản vẽ (tên file, tiêu đề, bảng cao độ) theo cách ghi trong HSTT đợt 9. Sai thì sửa trên trang Bóc tách rồi bấm Chạy lại.">ⓘ Block, tầng, cao độ tự đọc từ bản vẽ</span>
+          <span class="ofHint" title="Thả bản vẽ → khoanh vùng theo trục → các bàn tự bóc, khớp BOQ, lập hồ sơ. Block, tầng, cao độ tự đọc từ bản vẽ; sai thì sửa trên trang Bóc tách rồi Chạy lại.">ⓘ Thả bản vẽ → khoanh trục → tự ra hồ sơ</span>
         </div>
         <div id="ofPar" hidden></div>
         <div id="ofCfg" class="cfg" hidden></div>
         <div class="scroll" id="ofList"></div>
       </div>
+      <div id="pickBg" hidden></div>
       <iframe id="bocFrame" src="../boc-tach/?embed=1" hidden title="Bộ bóc tách chạy ngầm"></iframe>
       <p class="h"><span style="color:var(--mu)">OBS AGENT AI — THỰC HIỆN → KIỂM TRA → PHÊ DUYỆT</span></p>
       <div class="board" id="board">
@@ -799,7 +802,7 @@ function ofRow(d){const [t,c]=OF_ST[d.status]||['',''];const who=d.holder&&byId[
   const live=d.status==='duyet'&&!d.server&&waitFn&&OF.cur===d.id;
   const canDec=d.server&&d.status==='duyet'&&ONLINE()&&ME.roles.includes(d.dang_o);
   const canDel=d.server?(ONLINE()&&(ME.roles.includes('ADMIN')||(d.tao_boi===ME.email&&d.status==='tra'))):!(OF.running&&OF.cur===d.id);
-  const scope=d.p.pBlock==='?'?'đang đọc…':`B${esc(d.p.pBlock)} · ${/^B/.test(d.p.pTang)?'Hầm ':'T'}${esc(d.p.pTang)}${+d.p.pSoTang>1?' ('+d.p.pSoTang+' tầng)':''} · đợt ${esc(d.p.pDot)}`;
+  const scope=d.p.pBlock==='?'?'đang đọc…':`B${esc(d.p.pBlock)} · ${/^B/.test(d.p.pTang)?'Hầm ':'T'}${esc(d.p.pTang)}${+d.p.pSoTang>1?' ('+d.p.pSoTang+' tầng)':''}${d.p.zoneLab&&d.p.zoneLab.length?' · '+esc(d.p.zoneLab.join('; ')):''} · đợt ${esc(d.p.pDot)}`;
   let h=`<tr data-id="${esc(d.id)}"><td class="mono">${esc(d.id)}${d.server&&d.phien_ban>1?`<small class="pb">v${d.phien_ban}</small>`:''}</td><td title="${esc(d.file)}">${esc(d.file)}</td><td>${scope}</td><td>${esc(who)}</td><td><span class="chip ${c}">${t}</span></td><td class="num">${d.tong&&d.tong.dn?fm(d.tong.dn)+' đ':''}</td><td>`
    +(live?`<button class="btn ok sm" data-ok="1">✓ Duyệt</button><button class="btn no sm" data-ok="0">↺ Trả lại</button>`:'')
    +(canDec?`<button class="btn ok sm" data-dec="1" data-id="${esc(d.id)}">✓ Duyệt</button><button class="btn no sm" data-dec="0" data-id="${esc(d.id)}">↺ Trả lại</button>`:'')
@@ -841,7 +844,7 @@ function ofAdd(files){
   if(ONLINE()&&DOTS.some(x=>+x.dot===+p.pDot&&String(x.trang_thai).toUpperCase()==='CHOT')){log(`Hộp thư: đợt ${p.pDot} đã chốt, không nộp thêm được.`,'w');return}
   const fname=dw.map(f=>f.name).join('; ');
   const dup=OF.list.find(d=>d.file===fname&&d.p.pDot==p.pDot&&d.status!=='tra'&&d.status!=='loi');
-  if(dup){log(`⚠ Bản vẽ này đã có hồ sơ ${dup.id} ở đợt ${p.pDot} (${OF_ST[dup.status][0].toLowerCase()}). Không tạo hồ sơ mới để tránh tính trùng; muốn làm lại thì xoá ${dup.id} trước.`,'w');return}
+  if(dup)log(`ⓘ Bản vẽ này đã có hồ sơ ${dup.id} ở đợt ${p.pDot}. Khoanh vùng trục khác để làm hồ sơ phần còn lại; khoanh trùng vùng sẽ bị chặn để không tính hai lần.`,'w');
   const old=OF.list.find(d=>d.server&&d.file===fname&&d.p.pDot==p.pDot&&d.status==='tra');
   OF.list=OF.list.filter(d=>!(d.file===fname&&d.p.pDot==p.pDot&&(d.status==='tra'||d.status==='loi')));
   const n=Math.max(0,...OF.list.filter(d=>d.p.pDot==p.pDot).map(d=>+d.id.split('-')[1]||0))+1;
@@ -864,6 +867,15 @@ async function ofGate(d,k,state){const [who,txt]=OF_STEPS[k],w=byId[who];
   if(!ok){d.status='tra';d.note[k]='Trả lại';state[k]='';ofSteps(d,state);setNode(who,'','Trả lại');log(`↺ ${w.n} trả lại ${d.id}. Sửa bản vẽ / thông số rồi bấm "↻ Chạy lại".`,'r');return false}
   d.status='dang';d.note[k]='Đã duyệt '+now();log(`✓ ${w.n} đã duyệt ${d.id}`,'g');return true}
 
+async function ofPick(d,BT){const f=$('#bocFrame'),bg=$('#pickBg');
+  bg.hidden=false;f.hidden=false;f.classList.add('pickOv');setNode('A1','wait','Chờ khoanh trục');
+  log(`✍ ${d.id}: khoanh vùng theo trục trên bản vẽ rồi bấm "✓ Xong, bóc vùng đã khoanh". Không khoanh thì bóc cả bản vẽ.`,'w');
+  try{await BT.pick()}finally{f.classList.remove('pickOv');f.hidden=true;bg.hidden=true}
+  d.p.zoneLab=BT.zones().map(z=>z.label);setNode('A1','run','Đang xử lý');
+  const zk=x=>(x.p.zoneLab||[]).map(v=>v.toLowerCase()),mine=zk(d);
+  const dup=OF.list.find(x=>x!==d&&x.file===d.file&&x.p.pDot==d.p.pDot&&!['tra','loi'].includes(x.status)&&(()=>{const o=zk(x);return !o.length||!mine.length||o.some(v=>mine.includes(v))})());
+  if(dup){const t=dup.p.zoneLab&&dup.p.zoneLab.length?'vùng '+dup.p.zoneLab.join('; '):'cả bản vẽ';throw new Error(`Trùng hồ sơ ${dup.id} (${t}) cùng bản vẽ, cùng đợt: không tính hai lần. Khoanh vùng khác hoặc xoá ${dup.id} trước.`)}
+  log(d.p.zoneLab.length?`   ✓ Bóc trong ${d.p.zoneLab.length} vùng: ${d.p.zoneLab.join('; ')}`:'   ✓ Không khoanh: bóc cả bản vẽ','g')}
 async function ofProcess(d){OF.cur=d.id;
   const p=d.p,state=[],seqIds=OF_STEPS.map(s=>s[0]);OFSEQ=seqIds;d.status='dang';d.note={};
   renderBoard();ALL.forEach(x=>{const e=$('#n-'+x.id);e.classList.add('rel');e.classList.remove('done','run','wait')});wires();ofRender();
@@ -877,8 +889,9 @@ async function ofProcess(d){OF.cur=d.id;
       else if(k===1){BT=await bocTach();BT.onLog=(m,c)=>log('   '+m,c);
         BT.setParams({pDot:p.pDot,pBBNT:p.pBBNT});
         st=await BT.run(OF.files[d.id]);if(!st.files.length)throw new Error('Không đọc được bản vẽ');
+        await ofPick(d,BT);st=BT.state();
         const bp=BT.params(),dt=BT.detected();p.coteKnown=!!dt.src.cote;Object.assign(p,{pBlock:bp.pBlock,pTang:bp.pTang,pSoTang:bp.pSoTang,pCoteDuoi:bp.pCoteDuoi,pCoteTren:bp.pCoteTren,pDaySan:bp.pDaySan});ofRender();
-        d.note[k]=`Block ${p.pBlock} (${dt.src.block||'không thấy, giữ số cũ'}), tầng ${p.pTang} (${dt.src.tang||'không thấy, giữ số cũ'}), ${dt.src.cote?`cote ${p.pCoteDuoi}→${p.pCoteTren}, dày sàn ${p.pDaySan} (${dt.src.cote})`:`bản vẽ không ghi cao độ tầng, dày sàn ${p.pDaySan} theo layer`}; ${st.layers.filter(l=>l.k!=='bo').length} layer đem bóc`;
+        d.note[k]=`Block ${p.pBlock} (${dt.src.block||'không thấy, giữ số cũ'}), tầng ${p.pTang} (${dt.src.tang||'không thấy, giữ số cũ'}), ${dt.src.cote?`cote ${p.pCoteDuoi}→${p.pCoteTren}, dày sàn ${p.pDaySan} (${dt.src.cote})`:`bản vẽ không ghi cao độ tầng, dày sàn ${p.pDaySan} theo layer`}; ${st.layers.filter(l=>l.k!=='bo').length} layer đem bóc; ${p.zoneLab&&p.zoneLab.length?'chỉ bóc vùng khoanh: '+p.zoneLab.join('; '):'bóc cả bản vẽ (không khoanh)'}`;
         if(!dt.src.block||!dt.src.tang)log('   ⚠ Không đọc được block hoặc tầng trong bản vẽ: kiểm tra ở bàn Kỹ sư KL','w')}
       else if(k===2){if(!st.cv.length){d.note[k]='Không có công việc nào: bản vẽ chưa có layer 0AL- hoặc chưa chọn loại layer';throw new Error('Bản vẽ không ra khối lượng. Mở trang Bóc tách, chọn loại layer ở tab "Theo layer" rồi chạy lại.')}
         st.cv.forEach(c=>log(`   ${c.C}: ${fmt4(c.K)} ${c.D}`));d.note[k]=`${st.cv.length} công việc, ${st.warn.filter(w=>w.lv==='r').length} cảnh báo cần kiểm tra`}
