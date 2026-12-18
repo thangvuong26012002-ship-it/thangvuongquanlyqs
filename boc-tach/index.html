@@ -144,7 +144,7 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
           <span class="note" id="xNote">File Excel giữ công thức (F–K) giống hồ sơ, có sheet DBKL-THÉP LT-BT; chép các dòng sang file hồ sơ là công thức tự chạy.</span>
         </div>
       </div>
-      <div class="pane" id="tThep"><div class="scroll"><table><thead><tr><th>Cấu kiện</th><th>Số</th><th class="num">C</th><th class="num">D</th><th class="num">E</th><th class="num">ĐK</th><th class="num">Dài 1 thanh</th><th class="num">Số thanh</th><th class="num">Mối nối</th><th class="num">Tổng dài (m)</th><th class="num">kg / 1 CK</th></tr></thead><tbody id="tbT"></tbody></table></div><p class="note" style="margin-top:8px">Excel có thêm sheet <b>DBKL-THÉP LT-BT</b> đúng cột như hồ sơ (C–F hình dạng, G ĐK, L mối nối, M = 40Φ, Q–AC kg theo đường kính). Dòng cốt thép bên DBKL lấy kg từ cột AD của sheet này.</p></div>
+      <div class="pane" id="tThep"><div class="scroll"><table><thead><tr><th>Cấu kiện</th><th>Số</th><th>Hình dạng – kích thước (mm)</th><th class="num">ĐK</th><th class="num">Dài 1 thanh</th><th class="num">Số thanh</th><th class="num">Mối nối</th><th class="num">Tổng dài (m)</th><th class="num">kg / 1 CK</th></tr></thead><tbody id="tbT"></tbody></table></div><p class="note" style="margin-top:8px">Excel có thêm sheet <b>DBKL-THÉP LT-BT</b> đúng cột như hồ sơ (C–F hình dạng, G ĐK, L mối nối, M = 40Φ, Q–AC kg theo đường kính). Dòng cốt thép bên DBKL lấy kg từ cột AD của sheet này.</p></div>
       <div class="pane" id="tLayer"><p class="note" style="margin:0 0 8px">Chọn loại cấu kiện cho từng layer; trang nhớ lựa chọn cho các lần sau. Layer <span class="mono">0AL-</span> tự nhận theo tên; layer khác mặc định không bóc. <label style="display:inline-flex;gap:6px;align-items:center;margin-left:8px"><input type="checkbox" id="allL"> Hiện mọi layer</label></p><div class="scroll"><table><thead><tr><th>File</th><th>Layer</th><th>Bóc như</th><th class="num">Số đối tượng</th><th class="num">Tổng dài đo (m)</th><th class="num">Ghi trên BV</th><th>Đưa vào DBKL</th></tr></thead><tbody id="tbL"></tbody></table></div></div>
       <div class="pane" id="tWarn"><div class="scroll"><table><thead><tr><th>Mức</th><th>Layer</th><th>Nội dung</th><th>Handle</th><th class="num">X</th><th class="num">Y</th></tr></thead><tbody id="tbW"></tbody></table></div></div>
     </div>
@@ -450,7 +450,7 @@ function build(){
     const colMax=E>=F?'E':'F',colE='E',colF='F';
     const dai=kin?bar({no:kind==='bt'?'2':'1A',C:E-cv0*2,Cf:`${colE}{h}-${cv0}*2`,D:F-cv0*2,Df:`${colF}{h}-${cv0}*2`,E:2*10*phiA,Ef:'2*10*G{r}',d:phiA,I:nDai,If:dCount})
                  :bar({no:kind==='bt'?'2':'1A',C:10*phiA,Cf:'10*G{r}',D:mx-cv0*2,Df:`${colMax}{h}-${cv0}*2`,E:10*phiA,Ef:'10*G{r}',d:phiA,I:nDai,If:dCount});
-    if(!kin){dai.C=10*phiA;}
+    doc.shape='thang';dai.shape=kin?'kin':'U';
     const t={key,name,E,F,G:Gv,bars:[doc,dai],kg:doc.kg+dai.kg};sec.types.push(t);return t}
   if(G.botru.length||G.lanhto.length||G.giang.length){
     const sA={ten:'A. BỔ TRỤ',lb:['Ltb','Wtb','Htb'],types:[]},sB={ten:'B. LANH TÔ',lb:['W','H','Ltb'],types:[]},sC={ten:'C. GIẰNG TƯỜNG',lb:['W','H','Ltb'],types:[]};
@@ -549,7 +549,13 @@ function render(){
   $('#tbD').innerHTML=ROWS.length?ROWS.map(r=>r.t==='cv'?`<tr class="cv"><td>${r.A}</td><td style="white-space:normal;min-width:260px">${esc(r.C)}</td><td>${esc(r.D)}</td><td></td><td></td><td></td><td></td><td></td><td class="num">${fmt(r.J,4)}</td><td class="num">${fmt(r.K,4)}</td><td></td></tr>`
     :r.t==='muc'?`<tr class="muc"><td>${esc(r.B)}</td><td>${esc(r.C)}</td><td>${esc(r.D)}</td><td class="num">${r.E}</td><td></td><td></td><td></td><td></td><td class="num">${fmt(r.J,4)}</td><td class="num">${fmt(r.K,4)}</td><td>${esc(r.L)}</td></tr>`
     :`<tr><td>${esc(r.B)}</td><td>${esc(r.C)}</td><td class="mono">${esc(r.D??'')}</td><td class="num">${r.E}</td>${sh(r,'F')}${sh(r,'G')}${sh(r,'H')}${sh(r,'I')}<td class="num"${r.Jf?` title="${esc(fx(r.Jf))}"`:''}>${fmt(r.Jv,5)}</td><td class="num">${fmt(r.Jv*r.E*st,5)}</td><td>${esc(r.L||'')}</td></tr>`).join(''):'<tr><td colspan="11" class="empty">Chưa có cấu kiện nào trên layer 0AL-.</td></tr>';
-  $('#tbT').innerHTML=THEP.length?THEP.map(s=>`<tr class="cv"><td colspan="11">${esc(s.ten)}</td></tr>`+s.types.map(t=>`<tr class="muc"><td>${esc(t.name)}</td><td colspan="9" class="mono">${s.lb[0]} ${fmt(t.E,1)} · ${s.lb[1]} ${fmt(t.F,1)} · ${s.lb[2]} ${fmt(t.G,1)}</td><td class="num">${fmt(t.kg,3)}</td></tr>`+t.bars.map(b=>`<tr><td></td><td>${b.no}</td><td class="num">${fmt(b.C,0)}</td><td class="num">${fmt(b.D,1)}</td><td class="num">${fmt(b.E,0)}</td><td class="num">Φ${b.d}</td><td class="num">${fmt(b.H,1)}</td><td class="num">${b.I}</td><td class="num">${b.Lv||''}</td><td class="num">${fmt(b.N,3)}</td><td class="num">${fmt(b.kg,3)}</td></tr>`).join('')).join('')).join(''):'<tr><td colspan="11" class="empty">Không có lanh tô, bổ trụ, giằng.</td></tr>';
+  const n0=x=>x==null?'':fmt(x,Number.isInteger(x)?0:1);
+  const barSvg=b=>{const st='stroke="#fbbf24" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"',tx=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="#cfe9f5" font-size="11" font-family="JetBrains Mono,monospace">${t}</text>`;
+    let g;if(b.shape==='U')g=`<path d="M52 40V14H168V40" ${st}/>`+tx(110,10,n0(b.D))+tx(46,31,n0(b.C),'end')+tx(174,31,n0(b.E),'start');
+    else if(b.shape==='kin')g=`<rect x="70" y="10" width="80" height="30" ${st}/><path d="M70 18l12 -8M78 10l12 8" ${st}/>`+tx(110,52,n0(b.D))+tx(64,29,n0(b.C),'end')+tx(156,29,n0(b.E)+' (móc)','start');
+    else g=`<path d="M20 30H200" ${st}/>`+tx(110,22,n0(b.D));
+    return `<svg width="230" height="${b.shape==='kin'?56:46}" viewBox="0 0 230 ${b.shape==='kin'?56:46}" role="img" aria-label="Hình dạng thanh ${b.no}">${g}</svg>`};
+  $('#tbT').innerHTML=THEP.length?THEP.map(s=>`<tr class="cv"><td colspan="9">${esc(s.ten)}</td></tr>`+s.types.map(t=>`<tr class="muc"><td>${esc(t.name)}</td><td colspan="7" class="mono">${s.lb[0]} ${fmt(t.E,1)} · ${s.lb[1]} ${fmt(t.F,1)} · ${s.lb[2]} ${fmt(t.G,1)}</td><td class="num">${fmt(t.kg,3)}</td></tr>`+t.bars.map(b=>`<tr><td></td><td>${b.no}</td><td>${barSvg(b)}</td><td class="num">Φ${b.d}</td><td class="num">${fmt(b.H,1)}</td><td class="num">${b.I}</td><td class="num">${b.Lv||''}</td><td class="num">${fmt(b.N,3)}</td><td class="num">${fmt(b.kg,3)}</td></tr>`).join('')).join('')).join(''):'<tr><td colspan="9" class="empty">Không có lanh tô, bổ trụ, giằng.</td></tr>';
   const opt=s=>KINDS.map(([k,t])=>`<option value="${k}"${(MAP[s.l]||'auto')===k?' selected':''}>${k==='auto'?'Tự nhận → '+(KNAME[s.c.k]||''):t}</option>`).join('');
   const shown=LAYERS.filter(s=>s.c.mark||s.c.k!=='bo'||s.c.goiY||$('#allL')?.checked);
   $('#tbL').innerHTML=shown.map(s=>{const m=s.lbl.map(x=>fmt(x.v)+' '+x.u).join(' · ');return`<tr><td>${esc(s.file)}</td><td>${esc(s.l)}${!s.c.mark&&s.c.goiY&&s.c.k==='bo'?` <span class="chip w">gợi ý: ${esc(KNAME[s.c.goiY])}</span>`:''}</td><td><select data-map="${esc(s.l)}" aria-label="Loại cấu kiện ${esc(s.l)}">${opt(s)}</select></td><td class="num">${s.n}</td><td class="num">${fmt(s.len/1000,3)}</td><td class="num">${esc(m)}</td><td>${s.c.k==='bo'?'<span class="chip w">Không bóc</span>':'<span class="chip g">Có</span>'}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Không có layer nào.</td></tr>';
@@ -569,7 +575,7 @@ async function makeWb(){
   const tRow={};let wt=null;
   if(THEP.length){
     wt=wb.addWorksheet('DBKL-THÉP LT-BT',{views:[{state:'frozen',ySplit:10}]});
-    wt.columns=[14,26,8,9,8,8,8,10,8,8,8,8,10,12,10,12,...DK.map(()=>8),12].map(w=>({width:w}));
+    wt.columns=[16.9,24,15.2,35.4,12.6,8,8.8,9.9,8,8,8,8,10,12,10,12,...DK.map(()=>8),12].map(w=>({width:w}));
     wt.getCell('A3').value='BẢNG TÍNH TOÁN, ĐO BÓC KHỐI LƯỢNG HOÀN THÀNH HẠNG MỤC THÉP';wt.getCell('A3').font={name:A,bold:true,size:12};
     wt.getCell('A4').value=`Lanh tô, bổ trụ, giằng tường — Block ${p.pBlock} — tầng ${p.pTang} — đợt ${p.pDot}`;wt.getCell('A4').font={name:A,italic:true,size:10};
     const h8=['Item/Cấu kiện','No./Số','Shape and Dimention /Hình dạng - Kích thước','','','','Diameter/ĐK (mm)','Length/C. dài 1 thanh (mm)','Number / Số lượng','','','Number of lap/Số mối nối','Length Lap /C. dài mối nối (mm)','Total Length /Tổng chiều dài (m)','Trọng lượng riêng','Total Weight /Tổng trọng lượng (Kg)','Weight/ Trọng lượng (Kg)'];
@@ -578,6 +584,20 @@ async function makeWb(){
     for(const rr of [8,9])for(let c=1;c<=30;c++){const x=wt.getCell(rr,c);x.font={name:A,bold:true,size:9,color:{argb:'FFFFFFFF'}};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F3A5F'}};x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=bd}
     wt.getRow(8).height=42;
     wt.getCell('D11').value='Lap / Đoạn nối  =';wt.getCell('E11').value=num(p.pPhiD)||10;wt.getCell('F11').value=num(p.pLap)||40;wt.getCell('G11').value='Φ';
+    // Vẽ hình dạng thanh thép bằng viền ô như hồ sơ đợt 9: cột D viền đậm (thẳng: viền trên; đai U: trái-trên-phải; đai kín: khung + móc ở ô E dòng trên)
+    const T1={style:'thin'},MD={style:'medium'},HR={style:'hair'};
+    const bset=(rr,c,o)=>{const x=wt.getCell(rr,c);x.border={...(x.border||{}),...o}};
+    function shapeStyle(h,t){
+      wt.getRow(h+1).height=17.4;wt.getRow(h+2).height=25.5;wt.getRow(h+3).height=12.6;wt.getRow(h+4).height=12.6;wt.getRow(h+5).height=25.2;wt.getRow(h+6).height=12.75;
+      for(let c=2;c<=8;c++)bset(h,c,{bottom:T1});bset(h,2,{left:T1,bottom:T1});bset(h,8,{left:T1,right:T1,bottom:T1});
+      for(const rr of [h+1,h+2,h+3,h+4,h+5,h+6]){bset(rr,2,{left:T1,right:T1});bset(rr,3,{left:T1});bset(rr,6,{right:T1});bset(rr,7,{left:T1,right:T1});bset(rr,8,{left:T1,right:T1})}
+      for(let c=2;c<=8;c++){bset(h+1,c,{top:T1});bset(h+6,c,{bottom:T1})}
+      for(let c=3;c<=6;c++){bset(h+3,c,{bottom:HR});bset(h+4,c,{top:HR})}bset(h+3,8,{bottom:HR});bset(h+4,8,{top:HR});
+      t.bars.forEach((b,bi)=>{const q=bi?h+5:h+2;
+        if(b.shape==='thang')bset(q,4,{top:MD});
+        else if(b.shape==='U')bset(q,4,{left:MD,top:MD,right:MD});
+        else{bset(q,4,{left:MD,top:MD,right:MD,bottom:MD});bset(q-1,5,{left:MD,bottom:MD})}});
+    }
     let r=12;const blk=r;const sty=(row,bold,fill)=>{for(let c=1;c<=30;c++){const x=wt.getCell(row,c);x.font={name:A,size:10,bold};if(fill)x.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}};x.border=bd}};
     wt.getCell(r,1).value=`LANH TÔ, BỔ TRỤ ${String('tầng '+p.pTang).toUpperCase()}`;sty(r,true,'FFDDEBF7');r++;
     const subs=[];
@@ -601,8 +621,9 @@ async function makeWb(){
           wt.getCell(q,16).value={formula:`IF(O${q}="","",N${q}*O${q})`,result:b.kg};
           DK.forEach((d,i)=>{const col=wt.getColumn(17+i).letter;wt.getCell(q,17+i).value={formula:`IF($G${q}=${col}$9,PI()*($G${q}/1000)^2*7850*$N${q}/4,"")`,result:d===b.d?b.kg:''}});
           wt.getCell(q,30).value={formula:`SUM(Q${q}:AC${q})`,result:b.kg};
-          for(let c=1;c<=30;c++){const x=wt.getCell(q,c);x.font={name:A,size:10};x.border=bd;if(c>=14)x.numFmt='0.000'}
+          for(let c=1;c<=30;c++){const x=wt.getCell(q,c);x.font={name:A,size:10};if(c>=9)x.border=bd;if(c>=14)x.numFmt='0.000';if(c<=8)x.alignment={horizontal:'center',vertical:'middle'}}
         });
+        shapeStyle(h,t);
         wt.getCell(h,10).value={formula:`J${dr}/1`,result:1};
         wt.getCell(h,16).value={formula:`SUBTOTAL(9,P${h+1}:P${h+6})`,result:t.kg};wt.getCell(h,30).value={formula:`SUBTOTAL(9,AD${h+1}:AD${h+6})`,result:t.kg};
         [16,30].forEach(c=>wt.getCell(h,c).numFmt='0.000');
