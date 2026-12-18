@@ -1,76 +1,64 @@
 # Cài máy chủ Google cho Văn phòng khối lượng
 
-Máy chủ gồm một Google Sheet (cơ sở dữ liệu), mã Apps Script `Code.gs` gắn vào Sheet đó (kiểm tra đăng nhập, phân quyền, gửi email) và một thư mục Google Drive chứa file Excel hồ sơ. Trang web vẫn ở GitHub Pages như cũ.
+Chỉ cài **một lần**, bằng tài khoản Google của người quản trị. Sau đó mọi việc (thêm người, gán vai trò, khoá tài khoản, nạp dữ liệu HĐ, chốt đợt, xem nhật ký) làm trên trang web, tab **Quản trị**. Không phải tạo hay mở Google Sheet: máy chủ tự tạo file dữ liệu trong Drive của bạn và tự quản lý.
 
-Làm một lần, bằng tài khoản Google của người quản trị.
-
-## 1. Tạo Sheet và dán mã
-
-1. Vào Google Drive, tạo **Google Trang tính** mới, đặt tên ví dụ `Văn phòng khối lượng – HĐ 333A`.
-2. Trong Sheet: **Tiện ích mở rộng → Apps Script**.
-3. Xoá hết nội dung trong `Code.gs`, dán toàn bộ file `google/Code.gs` trong repo, bấm **Lưu**.
-4. Chọn hàm `caiDat` ở thanh trên, bấm **Chạy**. Google hỏi cấp quyền: chọn tài khoản → **Nâng cao → Đi tới … (không an toàn) → Cho phép**. Cảnh báo này xuất hiện vì đây là mã tự viết, chưa qua Google duyệt.
-   - Kết quả: Sheet có các tab `NguoiDung, HoSo, NhatKy, HopDong, Dot, BBNT`; Drive có thư mục `Văn phòng khối lượng – Hồ sơ`; tài khoản của bạn được ghi vai trò `ADMIN,KSKL`.
-
-## 2. Tạo Google OAuth Client ID (cho nút “Đăng nhập Google”)
+## Bước 1. Tạo Client ID đăng nhập Google
 
 1. Vào https://console.cloud.google.com → tạo dự án mới (ví dụ `van-phong-kl`).
-2. **APIs & Services → OAuth consent screen** (Màn hình xin phép): loại **External**, điền tên ứng dụng và email liên hệ. Chỉ dùng các quyền cơ bản (email, hồ sơ). Lưu xong bấm **Publish app** (đưa vào sử dụng) để mọi tài khoản Google bạn cấp quyền đều đăng nhập được; để ở chế độ Testing thì chỉ những email thêm vào mục Test users mới đăng nhập được.
+2. **APIs & Services → OAuth consent screen**: loại **External**, điền tên ứng dụng và email liên hệ, lưu, rồi bấm **Publish app**. Ứng dụng chỉ dùng quyền cơ bản (email, tên). Nếu để chế độ Testing thì chỉ các email trong mục Test users đăng nhập được.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - Application type: **Web application**
    - Authorized JavaScript origins: `https://thangvuong26012002-ship-it.github.io`
-4. Sao chép **Client ID** (dạng `….apps.googleusercontent.com`). Client ID không phải mật khẩu.
+4. Chép **Client ID** (dạng `….apps.googleusercontent.com`). Đây không phải mật khẩu.
 
-## 3. Khai báo cho máy chủ
+## Bước 2. Dán mã máy chủ
 
-Trong Apps Script: **Cài đặt dự án (bánh răng) → Thuộc tính tập lệnh → Thêm thuộc tính**:
+1. Mở https://script.new (tạo dự án Apps Script mới), đặt tên `Văn phòng khối lượng`.
+2. Xoá hết nội dung `Code.gs`, dán toàn bộ file `google/Code.gs` trong repo.
+3. Ở dòng đầu file, điền Client ID vào giữa hai dấu nháy:
+   `const CLIENT_ID_MAC_DINH = '….apps.googleusercontent.com';`
+4. Bấm **Lưu**, chọn hàm `caiDat` ở thanh trên, bấm **Chạy**.
+5. Google hỏi cấp quyền: chọn tài khoản → **Nâng cao → Đi tới Văn phòng khối lượng (không an toàn) → Cho phép**. Cảnh báo này hiện ra vì đây là mã tự viết, chưa qua Google duyệt.
+   - Kết quả: Drive của bạn có file `Văn phòng khối lượng – dữ liệu (không sửa tay)` và thư mục `Văn phòng khối lượng – Hồ sơ`; tài khoản của bạn là Quản trị + Kỹ sư KL.
 
-| Thuộc tính | Giá trị |
-|---|---|
-| `CLIENT_ID` | Client ID ở bước 2 |
-| `APP_URL` | `https://thangvuong26012002-ship-it.github.io/thangvuongquanlyqs/claim/` (đường link ghi trong email báo) |
-| `TACH_NHIEM_VU` | để trống khi một mình chạy thử; ghi `TRUE` khi cả phòng dùng để người nộp không tự duyệt các bàn sau |
+## Bước 3. Triển khai thành ứng dụng web
 
-## 4. Triển khai thành ứng dụng web
+1. **Triển khai → Triển khai mới → biểu tượng bánh răng → Ứng dụng web**.
+2. Thực thi với tư cách: **Tôi**. Ai có quyền truy cập: **Bất kỳ ai**.
+   Ai cũng gọi tới được địa chỉ này, nhưng máy chủ chỉ trả dữ liệu cho người đăng nhập Google mà quản trị đã thêm trên trang.
+3. Bấm **Triển khai**, chép **URL ứng dụng web** (kết thúc bằng `/exec`).
 
-1. **Triển khai → Triển khai mới → Chọn loại: Ứng dụng web**.
-2. Thực thi với tư cách: **Tôi**. Ai có quyền truy cập: **Bất kỳ ai**. (Ai cũng gọi tới được, nhưng máy chủ chỉ trả dữ liệu cho người đăng nhập Google có tên trong tab `NguoiDung`.)
-3. Bấm **Triển khai**, sao chép **URL ứng dụng web** (kết thúc bằng `/exec`).
+## Bước 4. Nối trang web
 
-## 5. Nối trang web
+Gửi URL `/exec` và Client ID cho Claude để ghi vào `claim/config.js`: cả phòng mở trang là dùng được.
+(Hoặc tự dán trên trang: **Sơ đồ Agent → Hộp thư đến → ⚙ → Lưu & kết nối**, chỉ áp dụng cho máy đó.)
 
-- Gửi URL `/exec` và Client ID cho Claude để ghi vào `claim/config.js`: cả phòng mở trang là dùng được ngay.
-- Hoặc tự dán trên trang: tab **Sơ đồ Agent → Hộp thư đến → ⚙** → điền hai ô → **Lưu & kết nối** (chỉ áp dụng cho máy đó).
+## Bước 5. Làm trên web
 
-Sau đó trên trang: **Đăng nhập Google → ⚙ → “Nạp bảng HĐ lên máy chủ”** để đưa bảng khối lượng hợp đồng (lũy kế nền HSTT đợt 9) vào tab `HopDong`.
+Mở trang Claim → **Đăng nhập Google** → tab **Quản trị**:
 
-## 6. Cấp quyền cho người dùng
+1. **Dữ liệu hợp đồng → Nạp lại từ bảng đang mở**: đưa bảng khối lượng HĐ (HSTT đợt 9) lên máy chủ.
+2. **Người dùng**: nhập email Google, họ tên, tick vai trò → **+ Thêm**. Vai trò:
+   - **Kỹ sư KL**: thả bản vẽ, nộp hồ sơ
+   - **Trưởng QS**, **TVGS**, **CĐT**: duyệt hoặc trả lại ở bàn của mình
+   - **Quản trị**: quản lý người dùng, dữ liệu HĐ, chốt đợt, huỷ hồ sơ
 
-Thêm từng dòng vào tab `NguoiDung`:
+   Người nghỉ: bỏ tick **Đang dùng** → **Lưu** (tài khoản bị khoá, lịch sử vẫn giữ).
+3. **Quy tắc duyệt**: bật “Người nộp không được tự duyệt” khi cả phòng cùng dùng.
+4. Chia sẻ thư mục Drive `Văn phòng khối lượng – Hồ sơ` (quyền **Người xem**) cho người cần mở file Excel hồ sơ.
 
-| email | ho_ten | vai_tro | hoat_dong |
-|---|---|---|---|
-| tenqs@gmail.com | Nguyễn Văn A | TRUONGQS | TRUE |
-| tvgs@... | ... | TVGS | TRUE |
-| bqlda@... | ... | CDT | TRUE |
+## Luồng làm việc hằng ngày
 
-Vai trò: `KSKL` (Kỹ sư khối lượng, nộp hồ sơ), `TRUONGQS`, `TVGS`, `CDT`, `ADMIN` (nạp dữ liệu HĐ, huỷ hồ sơ, chốt đợt). Một người nhiều vai trò thì ghi cách nhau dấu phẩy. Nghỉ việc thì đổi `hoat_dong` thành `FALSE`, không xoá dòng.
+1. Kỹ sư KL thả bản vẽ → trang tự bóc, khớp BOQ → rà, sửa mã BOQ nếu cần → **Duyệt** → hồ sơ và file Excel nộp lên máy chủ.
+2. Trưởng QS → TVGS → CĐT lần lượt đăng nhập, bấm **✓ Duyệt** (ý kiến không bắt buộc) hoặc **↺ Trả lại** (bắt buộc ghi lý do). Mỗi bước có email báo bàn kế tiếp.
+3. Bị trả lại: Kỹ sư KL sửa rồi thả lại cùng bản vẽ → nộp lại thành phiên bản mới.
+4. Hết đợt: **Quản trị → Chốt đợt** (quản trị hoặc CĐT). **⬇ Hồ sơ tổng đợt** gộp mọi hồ sơ đã duyệt thành một file.
 
-Chia sẻ thư mục Drive `Văn phòng khối lượng – Hồ sơ` (quyền **Người xem**) cho những ai cần mở file Excel hồ sơ.
+Mọi thao tác được ghi vào **Nhật ký hệ thống** (tab Quản trị) kèm người, giờ, ý kiến.
 
-## Luồng làm việc
+## Lưu ý
 
-1. Kỹ sư KL thả bản vẽ → trang tự bóc, khớp BOQ → Kỹ sư KL rà, sửa mã BOQ nếu cần → **Duyệt** → hồ sơ và file Excel được nộp lên máy chủ.
-2. Trưởng QS → TVGS → CĐT lần lượt mở trang, đăng nhập, bấm **✓ Duyệt** (ý kiến không bắt buộc) hoặc **↺ Trả lại** (bắt buộc ghi lý do). Máy chủ chỉ cho đúng vai trò của bàn đang giữ hồ sơ bấm, và gửi email cho bàn kế tiếp.
-3. Bị trả lại: Kỹ sư KL sửa rồi thả lại cùng bản vẽ → nộp lại thành phiên bản mới, đi lại từ Trưởng QS.
-4. Hết đợt: ⚙ → **Chốt đợt N** (quản trị hoặc CĐT). Đợt đã chốt không nộp hay huỷ được nữa; khối lượng đã duyệt thành lũy kế nền cho đợt sau. **⬇ Hồ sơ tổng đợt** gộp mọi hồ sơ đã duyệt thành một file.
-
-Mọi thao tác (nộp, duyệt, trả lại, huỷ, chốt đợt, nạp HĐ) được ghi vào tab `NhatKy`, kèm người, giờ, ý kiến.
-
-## Lưu ý vận hành
-
-- Không sửa tay các tab `HoSo`, `NhatKy`. Tab `NguoiDung`, `BBNT` sửa tay được.
-- Sao lưu: Google Sheet giữ **Lịch sử phiên bản**. Nên **Tệp → Tạo bản sao** mỗi lần chốt đợt.
-- Hạn mức Google: tài khoản Gmail thường gửi được khoảng 100 người nhận email/ngày; quá thì email báo dừng tới hôm sau, việc duyệt vẫn chạy bình thường.
-- Duyệt trên trang là kiểm soát nội bộ. Giá trị pháp lý vẫn là chữ ký trên hồ sơ giấy hoặc chữ ký số.
-- Sửa `Code.gs` về sau: dán mã mới → **Triển khai → Quản lý bản triển khai → Chỉnh sửa (bút chì) → Phiên bản: Phiên bản mới → Triển khai**. URL `/exec` giữ nguyên.
+- File dữ liệu trong Drive chỉ dùng để sao lưu (**Tệp → Tạo bản sao**, nên làm mỗi lần chốt đợt). Không sửa tay.
+- Tài khoản Gmail thường gửi được khoảng 100 người nhận email/ngày; quá thì email báo dừng tới hôm sau, việc duyệt vẫn chạy bình thường.
+- Duyệt trên trang là kiểm soát nội bộ; giá trị pháp lý vẫn là chữ ký trên hồ sơ giấy hoặc chữ ký số.
+- Cập nhật mã máy chủ về sau: dán `Code.gs` mới (giữ dòng Client ID) → **Triển khai → Quản lý bản triển khai → bút chì → Phiên bản mới → Triển khai**. URL `/exec` giữ nguyên.

@@ -101,4 +101,4 @@ Thả bản vẽ DWG vào "Hộp thư đến": hồ sơ tự đi qua Kỹ sư KL
 
 ## Máy chủ Google (dùng chung cả phòng)
 
-Thư mục `google/`: `Code.gs` (Apps Script gắn vào Google Sheet: đăng nhập Google, phân quyền theo vai trò, nhật ký duyệt, email báo, lưu Excel vào Drive) và `HUONG-DAN.md` (các bước cài). Trang Claim đọc địa chỉ máy chủ trong `claim/config.js`; để trống thì trang chạy một máy như trước.
+Thư mục `google/`: `Code.gs` (dự án Apps Script đứng riêng, tự tạo file dữ liệu trong Drive: đăng nhập Google, phân quyền theo vai trò, nhật ký duyệt, email báo, lưu Excel vào Drive; người dùng, vai trò, dữ liệu HĐ, chốt đợt quản lý trên tab Quản trị của trang Claim) và `HUONG-DAN.md` (các bước cài). Trang Claim đọc địa chỉ máy chủ trong `claim/config.js`; để trống thì trang chạy một máy như trước.

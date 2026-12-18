@@ -1,6 +1,11 @@
+/* ===== CẤU HÌNH: chỉ cần điền CLIENT_ID (Google OAuth Client ID) trước khi chạy caiDat ===== */
+const CLIENT_ID_MAC_DINH = '';
+const APP_URL_MAC_DINH = 'https://thangvuong26012002-ship-it.github.io/thangvuongquanlyqs/claim/';
+
 /**
- * MÁY CHỦ VĂN PHÒNG KHỐI LƯỢNG – Google Sheets + Apps Script
- * Gắn vào Google Sheet (Tiện ích mở rộng → Apps Script). Sheet là cơ sở dữ liệu, script là máy chủ:
+ * MÁY CHỦ VĂN PHÒNG KHỐI LƯỢNG – Google Apps Script
+ * Dự án Apps Script đứng riêng (script.google.com). Lần cài đặt đầu, caiDat() tự tạo file dữ liệu (Google Sheet ẩn
+ * trong Drive của người cài) – mọi quản lý sau đó làm trên trang web, không cần mở file này:
  *  - kiểm tra người đăng nhập bằng Google (ID token) và vai trò trong tab NguoiDung;
  *  - chỉ đúng vai trò mới duyệt được đúng bàn; mọi thao tác ghi vào tab NhatKy;
  *  - lưu hồ sơ, file Excel kết quả vào Google Drive; gửi email báo bàn kế tiếp.
@@ -20,8 +25,18 @@ const TABS = {
 };
 
 /* ---------- cài đặt lần đầu ---------- */
+function ss_() {
+  const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  const a = SpreadsheetApp.getActive();
+  if (a) return a;
+  throw new Error('Máy chủ chưa cài đặt: chạy hàm caiDat trong trình soạn Apps Script');
+}
 function caiDat() {
-  const ss = SpreadsheetApp.getActive();
+  const props0 = PropertiesService.getScriptProperties();
+  let ss = null;
+  try { ss = props0.getProperty('SHEET_ID') ? SpreadsheetApp.openById(props0.getProperty('SHEET_ID')) : SpreadsheetApp.getActive(); } catch (e) {}
+  if (!ss) { ss = SpreadsheetApp.create('Văn phòng khối lượng – dữ liệu (không sửa tay)'); props0.setProperty('SHEET_ID', ss.getId()); }
   Object.keys(TABS).forEach(name => {
     let sh = ss.getSheetByName(name);
     if (!sh) sh = ss.insertSheet(name);
@@ -36,9 +51,11 @@ function caiDat() {
   const nd = ss.getSheetByName('NguoiDung');
   const has = nd.getLastRow() > 1 && nd.getRange(2, 1, nd.getLastRow() - 1, 1).getValues().some(r => String(r[0]).toLowerCase() === me);
   if (!has) nd.appendRow([me, 'Quản trị', 'ADMIN,KSKL', true, 'tạo khi cài đặt']);
+  if (!props.getProperty('CLIENT_ID') && CLIENT_ID_MAC_DINH) props.setProperty('CLIENT_ID', CLIENT_ID_MAC_DINH);
+  if (!props.getProperty('APP_URL')) props.setProperty('APP_URL', APP_URL_MAC_DINH);
   const s1 = ss.getSheetByName('Sheet1') || ss.getSheetByName('Trang tính1');
   if (s1 && s1.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(s1);
-  Logger.log('Xong. Thư mục Drive: ' + props.getProperty('FOLDER_ID') + '. Nhớ đặt CLIENT_ID và APP_URL trong Cài đặt dự án → Thuộc tính tập lệnh.');
+  Logger.log('Xong. Quản trị: ' + me + '. CLIENT_ID: ' + (props.getProperty('CLIENT_ID') || 'CHƯA CÓ – điền CLIENT_ID_MAC_DINH ở đầu file rồi chạy lại caiDat') + '. Tiếp theo: Triển khai → Ứng dụng web.');
 }
 
 /* ---------- cổng web ---------- */
@@ -62,7 +79,7 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 /* ---------- xác thực Google ---------- */
 function auth_(token) {
   if (!token) throw new Error('Chưa đăng nhập');
-  const cid = PropertiesService.getScriptProperties().getProperty('CLIENT_ID');
+  const cid = PropertiesService.getScriptProperties().getProperty('CLIENT_ID') || CLIENT_ID_MAC_DINH;
   if (!cid) throw new Error('Máy chủ chưa đặt CLIENT_ID');
   const cache = CacheService.getScriptCache();
   const key = 'tk_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token)).slice(0, 40);
@@ -77,14 +94,17 @@ function auth_(token) {
     email = String(t.email).toLowerCase();
     cache.put(key, email, Math.max(60, Math.min(3000, +t.exp - Math.floor(Date.now() / 1000) - 30)));
   }
-  const u = rows_('NguoiDung').find(x => String(x.email).toLowerCase() === email && String(x.hoat_dong).toUpperCase() !== 'FALSE');
-  if (!u) throw new Error('Tài khoản ' + email + ' chưa được cấp quyền. Nhờ quản trị thêm vào tab NguoiDung.');
+  const u = rows_('NguoiDung').find(x => String(x.email).toLowerCase() === email);
+  if (!u) throw new Error('Tài khoản ' + email + ' chưa được cấp quyền. Nhờ quản trị thêm ở mục Quản trị trên trang.');
+  if (String(u.hoat_dong).toUpperCase() === 'FALSE') throw new Error('Tài khoản ' + email + ' đã bị khoá. Liên hệ quản trị.');
   return { email, ten: u.ho_ten || email, roles: String(u.vai_tro || '').toUpperCase().split(/[,; ]+/).filter(Boolean) };
 }
 const has_ = (me, role) => me.roles.indexOf(role) >= 0;
+const ROLES_OK = ['KSKL', 'TRUONGQS', 'TVGS', 'CDT', 'ADMIN'];
+function opt_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || ''); }
 
 /* ---------- đọc ghi sheet ---------- */
-function sh_(name) { return SpreadsheetApp.getActive().getSheetByName(name); }
+function sh_(name) { return ss_().getSheetByName(name); }
 function rows_(name) {
   const sh = sh_(name); if (!sh || sh.getLastRow() < 2) return [];
   const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), h = v[0];
@@ -165,7 +185,7 @@ const API = {
       if (+req.phien_ban && +req.phien_ban !== +h.phien_ban) throw new Error('Hồ sơ đã được nộp lại phiên bản mới, tải lại trang');
       const role = h.dang_o;
       if (!has_(me, role)) throw new Error('Bàn này của ' + ROLE_NAME[role] + '; tài khoản của bạn không có vai trò đó');
-      const tach = String(PropertiesService.getScriptProperties().getProperty('TACH_NHIEM_VU') || '').toUpperCase() === 'TRUE';
+      const tach = opt_('TACH_NHIEM_VU').toUpperCase() === 'TRUE';
       if (tach && h.tao_boi === me.email) throw new Error('Người nộp không được tự duyệt bàn ' + ROLE_NAME[role] + ' (đang bật TACH_NHIEM_VU)');
       const yk = String(req.yKien || '').trim();
       h.cap_nhat = new Date();
@@ -210,6 +230,41 @@ const API = {
       put_('Dot', d ? d._row : 0, obj); log_('DOT-' + dot, '', 'CHOT_DOT', has_(me, 'CDT') ? 'CDT' : 'ADMIN', me, req.ghiChu || '');
       return obj;
     });
+  },
+
+  /** Quản trị: danh sách người dùng, cài đặt, nhật ký đầy đủ */
+  adminData(me) {
+    if (!has_(me, 'ADMIN')) throw new Error('Chỉ quản trị');
+    return {
+      users: rows_('NguoiDung').map(u => ({ email: String(u.email).toLowerCase(), ten: u.ho_ten, roles: String(u.vai_tro || '').toUpperCase().split(/[,; ]+/).filter(Boolean), active: String(u.hoat_dong).toUpperCase() !== 'FALSE', note: u.ghi_chu })),
+      options: { TACH_NHIEM_VU: opt_('TACH_NHIEM_VU').toUpperCase() === 'TRUE', APP_URL: opt_('APP_URL') },
+      log: rows_('NhatKy').slice(-2000).reverse().map(l => ({ t: l.thoi_gian, id: l.ho_so, pb: l.phien_ban, a: l.hanh_dong, r: l.vai_tro, e: l.email, y: l.y_kien })),
+      dataUrl: ss_().getUrl()
+    };
+  },
+  /** Thêm hoặc sửa người dùng (vai trò, tên, khoá/mở) */
+  userSave(me, req) {
+    if (!has_(me, 'ADMIN')) throw new Error('Chỉ quản trị được quản lý người dùng');
+    const u = req.user || {}, email = String(u.email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Email không hợp lệ');
+    const roles = (u.roles || []).map(r => String(r).toUpperCase()).filter(r => ROLES_OK.indexOf(r) >= 0);
+    if (!roles.length) throw new Error('Chọn ít nhất một vai trò');
+    if (email === me.email && (roles.indexOf('ADMIN') < 0 || u.active === false)) throw new Error('Không tự bỏ quyền quản trị hoặc tự khoá tài khoản của mình');
+    return withLock_(() => {
+      const ex = rows_('NguoiDung').find(x => String(x.email).toLowerCase() === email);
+      put_('NguoiDung', ex ? ex._row : 0, { email, ho_ten: String(u.ten || '').trim() || email, vai_tro: roles.join(','), hoat_dong: u.active !== false, ghi_chu: ex ? ex.ghi_chu : 'thêm từ trang web' });
+      log_('NGUOIDUNG', '', ex ? 'SUA_NGUOI_DUNG' : 'THEM_NGUOI_DUNG', 'ADMIN', me, email + ' → ' + roles.join(',') + (u.active === false ? ' (khoá)' : ''));
+      return true;
+    });
+  },
+  /** Bật/tắt tuỳ chọn */
+  setOption(me, req) {
+    if (!has_(me, 'ADMIN')) throw new Error('Chỉ quản trị');
+    const k = String(req.key || '');
+    if (['TACH_NHIEM_VU', 'APP_URL'].indexOf(k) < 0) throw new Error('Tuỳ chọn không hợp lệ');
+    PropertiesService.getScriptProperties().setProperty(k, String(req.value));
+    log_('CAIDAT', '', 'DOI_CAI_DAT', 'ADMIN', me, k + ' = ' + req.value);
+    return true;
   },
 
   /** Nạp bảng khối lượng hợp đồng (lũy kế nền) – quản trị */

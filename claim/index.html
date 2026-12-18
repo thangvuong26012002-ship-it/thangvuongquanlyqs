@@ -152,6 +152,10 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
 tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);padding:4px 8px;background:var(--p1);color:var(--ink);border:1px solid var(--ln);border-radius:8px;font-size:12.5px}
 .lg{font-size:11.5px;margin:4px 0 12px;padding-left:16px}.lg li{margin:2px 0;color:var(--mu)}.lg b{color:var(--ink);font-weight:600}
 @media(max-width:900px){.cfgG{grid-template-columns:1fr}}
+.adt{width:100%;font-size:12.5px;border-collapse:collapse}.adt th{text-align:left;color:var(--mu);font-weight:600;padding:6px;border-bottom:1px solid var(--ln);font-size:11.5px}.adt td{padding:6px;border-bottom:1px solid var(--ln);vertical-align:middle}
+.adt input:not([type=checkbox]),#lgQ{min-height:32px;padding:4px 8px;background:var(--p1);color:var(--ink);border:1px solid var(--ln);border-radius:8px;font-size:12.5px;width:100%}
+.adt tr.off td{opacity:.5}.adt tr.new td{background:#0f1a2e}.rb{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:12px;white-space:nowrap;cursor:pointer}.rb input{accent-color:#22d3ee;width:15px;height:15px}
+#quan-tri .card{margin-bottom:12px}#quan-tri h3{display:flex;align-items:center;gap:8px}
 .nd .inbox{position:absolute;top:6px;right:8px;font-size:11px;color:var(--am);font-weight:700}
 #lvRes select{width:100%;margin-top:4px;font-size:12px;min-height:30px;background:var(--p1);color:var(--ink);border:1px solid var(--ln);border-radius:6px}
 #lvRes table{width:100%;font-size:12.5px;margin:4px 0 14px}#lvRes td{padding:5px 6px;border-bottom:1px solid var(--ln)}#lvRes td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
@@ -177,6 +181,7 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
     <button role="tab" aria-selected="false" data-p="quy-trinh">Quy trình</button>
     <button role="tab" aria-selected="false" data-p="du-lieu">Bảng khối lượng</button>
     <button role="tab" aria-selected="false" data-p="tai-lieu">Tài liệu</button>
+    <button role="tab" aria-selected="false" data-p="quan-tri" hidden>Quản trị</button>
   </nav>
   <div class="live" id="liveBar"><i></i><b>TRỰC TIẾP</b><span id="lvT"></span></div>
   <div class="acctBox" id="acct"></div>
@@ -283,6 +288,8 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
     </div>
 
     <div class="pane" id="tai-lieu"><div class="docs" id="docs"></div></div>
+
+    <div class="pane" id="quan-tri"><div id="admBox"></div></div>
   </section>
 
   <section class="right">
@@ -583,13 +590,13 @@ async function syncSrv(quiet){
   if(b.contract.length){UP=b.contract;UPN=b.contractSrc||'Bảng HĐ trên máy chủ'}
   const keep=OF.list.filter(d=>!d.server&&d.sess===SESSION&&d.status!=='xong');
   OF.list=[...keep,...b.list.map(fromSrv).sort((a,c)=>String(c.id).localeCompare(String(a.id),'vi',{numeric:true}))];
-  renderAcct();ofRender();try{refresh()}catch(e){}
+  renderAcct();admShowTab();ofRender();try{refresh()}catch(e){}
   if(!quiet)log(`⟳ Máy chủ: ${b.list.length} hồ sơ, ${b.contract.length||'chưa có'} hạng mục HĐ · ${ME.ten} (${ME.roles.map(r=>RNAME[r]||r).join(', ')})`,'g');
   if(!b.contract.length&&ME.roles.includes('ADMIN'))log('⚠ Máy chủ chưa có bảng khối lượng HĐ: bấm ⚙ → "Nạp bảng HĐ lên máy chủ".','w');
 }
 function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.id)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>no(new Error('Không tải được nút đăng nhập Google'));document.head.appendChild(s)})}
 async function signedIn(){ME={pending:true};renderAcct();try{await syncSrv()}catch(e){ME=null;TOKEN=null;sessionStorage.removeItem('vpklTok');renderAcct(e.message);log('✗ '+e.message,'r')}}
-function signOut(expired){TOKEN=null;ME=null;try{sessionStorage.removeItem('vpklTok');google.accounts.id.disableAutoSelect()}catch(e){}OF.list=OF.list.filter(d=>!d.server);renderAcct(expired?'Phiên đăng nhập hết hạn':'');ofRender();if(!expired)initLogin()}
+function signOut(expired){TOKEN=null;ME=null;setTimeout(admShowTab,0);try{sessionStorage.removeItem('vpklTok');google.accounts.id.disableAutoSelect()}catch(e){}OF.list=OF.list.filter(d=>!d.server);renderAcct(expired?'Phiên đăng nhập hết hạn':'');ofRender();if(!expired)initLogin()}
 async function initLogin(){
   if(!CFG.api||!CFG.clientId){renderAcct();return}
   if(window.__VPKL_TEST_TOKEN){TOKEN=window.__VPKL_TEST_TOKEN;return signedIn()}
@@ -612,7 +619,7 @@ function renderCfg(){const box=$('#ofCfg');if(box.hidden)return;
   box.innerHTML=`<div class="cfgG"><label>Địa chỉ máy chủ (URL ứng dụng web Apps Script)<input id="cfApi" value="${esc(CFG.api)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
    <label>Google OAuth Client ID<input id="cfCid" value="${esc(CFG.clientId)}" placeholder="…apps.googleusercontent.com"></label>
    <div class="cfgB"><button class="btn sm" id="cfSave">Lưu & kết nối</button><button class="btn sm" id="cfTest">Kiểm tra máy chủ</button>${CFG.api?'<button class="btn sm" id="cfOff">Về chế độ một máy</button>':''}</div></div>
-   ${adm?`<div class="cfgB"><b>Quản trị:</b><button class="btn sm" id="cfSeed">Nạp bảng HĐ lên máy chủ (${UP.length} hạng mục từ ${esc(String(UPN).split(' — ')[0])})</button></div>`:''}
+   ${adm?`<div class="cfgB"><b>Quản trị:</b><span class="note">người dùng, vai trò, nhật ký ở tab “Quản trị”.</span><button class="btn sm" id="cfSeed">Nạp bảng HĐ lên máy chủ (${UP.length} hạng mục từ ${esc(String(UPN).split(' — ')[0])})</button></div>`:''}
    ${cdt?`<div class="cfgB"><b>Đợt ${dot}:</b>${chot?`<span class="chip ok">Đã chốt ${esc(String(chot.chot_luc||'').slice(0,10))}</span>`:`<button class="btn sm" id="cfChot">Chốt đợt ${dot}</button><span class="note">Chốt xong không nộp thêm hồ sơ vào đợt này.</span>`}</div>`:''}
    <p class="note" style="margin:6px 0 0">Hướng dẫn cài máy chủ: file <b>google/HUONG-DAN.md</b> trong repo. Địa chỉ và Client ID không phải mật khẩu; ghi vào <b>claim/config.js</b> để cả phòng mở trang là dùng được.</p>`;
   $('#cfSave').onclick=()=>{const api=$('#cfApi').value.trim(),clientId=$('#cfCid').value.trim();localStorage.setItem('vpklCfg',JSON.stringify({api,clientId}));location.reload()};
@@ -624,6 +631,44 @@ function renderCfg(){const box=$('#ofCfg');if(box.hidden)return;
 $('#ofCfgBtn').onclick=()=>{const b=$('#ofCfg');b.hidden=!b.hidden;renderCfg()};
 setInterval(()=>{if(ONLINE()&&!OF.running&&!OF.dec&&document.visibilityState==='visible')syncSrv(true).catch(()=>{})},60000);
 initLogin();
+
+/* ===== QUẢN TRỊ TRÊN WEB: người dùng, vai trò, cài đặt, dữ liệu HĐ, chốt đợt, nhật ký ===== */
+const ROLE_LIST=['KSKL','TRUONGQS','TVGS','CDT','ADMIN'];
+let ADM=null;
+function admShowTab(){const b=document.querySelector('nav button[data-p="quan-tri"]');if(b)b.hidden=!(ONLINE()&&ME.roles.includes('ADMIN'))}
+async function renderAdmin(){const box=$('#admBox');if(!ONLINE()||!ME.roles.includes('ADMIN')){box.innerHTML='<p class="note">Chỉ tài khoản quản trị mở được mục này.</p>';return}
+  box.innerHTML='<p class="note">Đang tải…</p>';
+  try{ADM=await api('adminData')}catch(e){box.innerHTML=`<p class="note" style="color:var(--rd)">${esc(e.message)}</p>`;return}
+  const dot=curDot(),chot=DOTS.find(x=>+x.dot===dot&&String(x.trang_thai).toUpperCase()==='CHOT');
+  const roleBoxes=(pre,sel)=>ROLE_LIST.map(r=>`<label class="rb"><input type="checkbox" data-${pre}="${r}"${sel.includes(r)?' checked':''}>${RNAME[r]}</label>`).join('');
+  box.innerHTML=`
+  <div class="card sec"><h3><i>1</i>Người dùng và vai trò</h3>
+    <p class="note" style="margin-top:0">Mỗi người đăng nhập bằng tài khoản Google (Gmail hoặc email công ty dùng Google). Chỉ người có tên ở đây mới vào được; mỗi bàn duyệt chỉ người có đúng vai trò bấm được.</p>
+    <table class="adt"><thead><tr><th>Email</th><th>Họ tên</th><th>Vai trò</th><th>Hoạt động</th><th></th></tr></thead><tbody>
+    <tr class="new"><td><input id="nuEmail" placeholder="email@gmail.com" aria-label="Email người mới"></td><td><input id="nuTen" placeholder="Họ tên" aria-label="Họ tên người mới"></td><td>${roleBoxes('nr',[])}</td><td>—</td><td><button class="btn pri sm" id="nuAdd">+ Thêm</button></td></tr>
+    ${ADM.users.map((u,i)=>`<tr data-u="${i}"${u.active?'':' class="off"'}><td class="mono">${esc(u.email)}</td><td><input data-ten value="${esc(u.ten||'')}" aria-label="Họ tên ${esc(u.email)}"></td><td>${roleBoxes('r',u.roles)}</td><td><label class="rb"><input type="checkbox" data-act${u.active?' checked':''}>${u.active?'Đang dùng':'Đã khoá'}</label></td><td><button class="btn sm" data-usave="${i}">Lưu</button></td></tr>`).join('')}
+    </tbody></table></div>
+  <div class="card sec"><h3><i>2</i>Quy tắc duyệt</h3>
+    <label class="rb" style="font-size:13px"><input type="checkbox" id="opTach"${ADM.options.TACH_NHIEM_VU?' checked':''}> Người nộp hồ sơ không được tự duyệt các bàn sau (bật khi cả phòng cùng dùng)</label></div>
+  <div class="card sec"><h3><i>3</i>Dữ liệu hợp đồng và đợt</h3>
+    <div class="cfgB"><span>Bảng HĐ trên máy chủ: <b>${UP.length} hạng mục</b> · ${esc(String(UPN))}</span><button class="btn sm" id="adSeed">Nạp lại từ bảng đang mở</button></div>
+    <p class="note">Muốn nạp HSTT đợt mới: tab “Bảng khối lượng” → tải file Excel lên, rồi quay lại đây bấm “Nạp lại”.</p>
+    <div class="cfgB"><span>Đợt ${dot}:</span>${chot?`<span class="chip ok">Đã chốt ${esc(String(chot.chot_luc||'').slice(0,10))} · ${esc(chot.chot_boi||'')}</span>`:`<button class="btn sm" id="adChot">Chốt đợt ${dot}</button><span class="note">Chốt xong không nộp, huỷ hồ sơ của đợt này được nữa.</span>`}</div></div>
+  <div class="card sec"><h3><i>4</i>Nhật ký hệ thống <input id="lgQ" placeholder="lọc theo hồ sơ, email, thao tác…" style="margin-left:auto;max-width:260px" aria-label="Lọc nhật ký"></h3>
+    <div class="scroll" style="max-height:420px"><table class="adt"><thead><tr><th>Thời gian</th><th>Hồ sơ</th><th>Thao tác</th><th>Vai trò</th><th>Người</th><th>Ý kiến</th></tr></thead><tbody id="lgBody"></tbody></table></div>
+    <p class="note">Dữ liệu được máy chủ lưu trong Google Drive của tài khoản cài đặt. <a href="${esc(ADM.dataUrl)}" target="_blank" rel="noopener" style="color:var(--cy)">Mở file dữ liệu</a> chỉ để sao lưu (Tệp → Tạo bản sao), không sửa tay.</p></div>`;
+  const AN={NOP:'Nộp',NOP_LAI:'Nộp lại',DUYET:'Duyệt',TRA_LAI:'Trả lại',HUY:'Huỷ',CHOT_DOT:'Chốt đợt',NAP_HD:'Nạp HĐ',THEM_NGUOI_DUNG:'Thêm người dùng',SUA_NGUOI_DUNG:'Sửa người dùng',DOI_CAI_DAT:'Đổi cài đặt'};
+  const lg=()=>{const q=nzv($('#lgQ').value);$('#lgBody').innerHTML=ADM.log.filter(l=>!q||nzv([l.id,l.e,l.a,AN[l.a],l.y].join(' ')).includes(q)).slice(0,300).map(l=>`<tr><td class="mono">${esc(String(l.t).replace('T',' ').slice(0,16))}</td><td class="mono">${esc(l.id)}${l.pb?' v'+esc(l.pb):''}</td><td>${esc(AN[l.a]||l.a)}</td><td>${esc(RNAME[l.r]||l.r)}</td><td>${esc(l.e)}</td><td>${esc(l.y||'')}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Chưa có.</td></tr>'};
+  lg();$('#lgQ').oninput=lg;
+  const save=async(user,btn)=>{btn.disabled=true;try{await api('userSave',{user});log(`✓ Đã lưu người dùng ${user.email} (${user.roles.map(r=>RNAME[r]).join(', ')})`,'g');await renderAdmin()}catch(e){btn.disabled=false;log('✗ '+e.message,'r')}};
+  $('#nuAdd').onclick=e=>save({email:$('#nuEmail').value.trim(),ten:$('#nuTen').value.trim(),roles:[...box.querySelectorAll('[data-nr]:checked')].map(x=>x.dataset.nr),active:true},e.target);
+  box.querySelectorAll('[data-usave]').forEach(b=>b.onclick=()=>{const tr=b.closest('tr'),u=ADM.users[+b.dataset.usave];
+    save({email:u.email,ten:tr.querySelector('[data-ten]').value.trim(),roles:[...tr.querySelectorAll('[data-r]:checked')].map(x=>x.dataset.r),active:tr.querySelector('[data-act]').checked},b)});
+  $('#opTach').onchange=async e=>{try{await api('setOption',{key:'TACH_NHIEM_VU',value:e.target.checked?'TRUE':'FALSE'});log(`✓ ${e.target.checked?'Bật':'Tắt'} quy tắc người nộp không tự duyệt`,'g')}catch(x){e.target.checked=!e.target.checked;log('✗ '+x.message,'r')}};
+  $('#adSeed').onclick=async e=>{e.target.disabled=true;try{const n=await api('seedContract',{rows:UP.map(({c,n,u,hd,g,tr,ky})=>({c,n,u,hd,g,tr,ky})),nguon:UPN});log(`✓ Đã nạp ${n} hạng mục HĐ lên máy chủ`,'g');await syncSrv(true);await renderAdmin()}catch(x){e.target.disabled=false;log('✗ '+x.message,'r')}};
+  if($('#adChot'))$('#adChot').onclick=async e=>{const b=e.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=`Chắc chắn chốt đợt ${dot}?`;b.classList.add('no');return}try{await api('chotDot',{dot});log(`✓ Đã chốt đợt ${dot}`,'g');await syncSrv(true);await renderAdmin()}catch(x){log('✗ '+x.message,'r')}};
+}
+document.querySelector('nav button[data-p="quan-tri"]')?.addEventListener('click',()=>renderAdmin());
 
 function curDot(){try{return +(document.querySelector('.ofBar [data-o=pDot]')||{}).value||+F.dot||10}catch(e){return 10}}
 /* Lũy kế trước của đợt N = lũy kế HSTT nền (đợt 9) + các hồ sơ đã được CĐT duyệt ở các đợt sau nền và trước N */
