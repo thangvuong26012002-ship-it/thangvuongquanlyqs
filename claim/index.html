@@ -134,7 +134,7 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
 
 .office{margin-bottom:14px}.ofGrid{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:12px;align-items:stretch}
 .ofGrid .drop{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:13px;color:var(--mu);min-height:150px}.ofGrid .drop b{color:var(--ink);font-size:14px}.drop.over{border-color:var(--cy);background:#22d3ee14}
-#ofPar{grid-template-columns:repeat(4,minmax(0,1fr))}#ofPar label{font-size:11.5px}
+#ofPar{grid-template-columns:repeat(2,minmax(0,1fr));align-content:center}#ofPar label{font-size:11.5px}
 .oft{width:100%;font-size:12.5px;margin-top:12px}.oft th{text-align:left;color:var(--mu);font-weight:600;padding:6px;border-bottom:1px solid var(--ln)}.oft td{padding:6px;border-bottom:1px solid var(--ln);vertical-align:middle}.oft .num{text-align:right;font-family:"JetBrains Mono",monospace}
 .btn.sm{min-height:30px;padding:4px 10px;font-size:12px;margin-left:4px}
 .chip{font-size:11px;border:1px solid var(--ln);border-radius:6px;padding:2px 7px;white-space:nowrap}.chip.run{color:var(--cy);border-color:var(--cy)}.chip.wait{color:var(--am);border-color:var(--am)}.chip.ok{color:var(--gr);border-color:var(--gr)}.chip.no{color:var(--rd);border-color:var(--rd)}
@@ -224,14 +224,9 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
           <div class="drop" id="ofDrop"><b>📥 Thả bản vẽ DWG vào đây</b><br>hồ sơ tự đi qua từng bộ phận, dừng ở bàn người duyệt<br>
             <span class="btn pri file" style="margin-top:8px">📂 Chọn bản vẽ<input type="file" id="ofIn" accept=".dwg" multiple></span></div>
           <div class="fm" id="ofPar">
-            <label>Block<select data-o="pBlock"><option>4.7</option><option>4.6</option></select></label>
-            <label>Tầng<input data-o="pTang" value="2"></label>
-            <label>Đợt<input data-o="pDot" type="number" value="10"></label>
-            <label>Số tầng giống nhau<input data-o="pSoTang" type="number" value="1"></label>
-            <label>Cote sàn dưới (m)<input data-o="pCoteDuoi" value="9.95"></label>
-            <label>Cote sàn trên (m)<input data-o="pCoteTren" value="13.95"></label>
-            <label>Dày sàn trên (m)<input data-o="pDaySan" value="0.16"></label>
-            <label>Mã BBNT công việc<input data-o="pBBNT" placeholder="để trống = chưa nghiệm thu"></label>
+            <label>Đợt thanh toán<input data-o="pDot" type="number" value="10"></label>
+            <label>Mã BBNT công việc (nếu đã có)<input data-o="pBBNT" placeholder="để trống = chưa nghiệm thu"></label>
+            <p class="note" style="grid-column:1/-1;margin:0">Block, tầng, số tầng, cote sàn và dày sàn <b>tự đọc từ bản vẽ</b> (tên file, tiêu đề, bảng cao độ) theo cách ghi trong HSTT đợt 9. Kết quả đọc hiện ở cột “Phạm vi” và bước 2 bên phải; sai thì sửa trên trang Bóc tách rồi bấm “↻ Chạy lại”.</p>
           </div>
         </div>
         <div class="scroll" id="ofList"></div>
@@ -567,7 +562,7 @@ const toks=s=>nzv(s).replace(/<=|>=|</g,' ').split(/[^a-z0-9.,]+/).map(x=>x.repl
 function ofPar(){const o={};document.querySelectorAll('#ofPar [data-o]').forEach(e=>o[e.dataset.o]=e.value.trim());return o}
 (function(){let bt={};try{bt=JSON.parse(localStorage.getItem('bocTach')||'{}')}catch(e){}
  const set=(k,v)=>{const e=document.querySelector(`#ofPar [data-o="${k}"]`);if(e&&v!=null&&v!=='')e.value=v};
- ['pBlock','pTang','pCoteDuoi','pCoteTren','pDaySan','pSoTang','pBBNT'].forEach(k=>set(k,bt[k]));set('pDot',F.dot||bt.pDot);})();
+ set('pBBNT',bt.pBBNT);set('pDot',F.dot||bt.pDot);})();
 
 let FRAME=null;
 function bocTach(){if(FRAME)return FRAME;FRAME=new Promise((ok,no)=>{const f=$('#bocFrame');
@@ -591,7 +586,7 @@ function matchBOQ(cv,p){
 const num0=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
 
 function ofRow(d){const [t,c]=OF_ST[d.status]||['',''];const who=d.holder&&byId[d.holder]?byId[d.holder].n:'';
-  return `<tr data-id="${d.id}"><td class="mono">${d.id}</td><td>${esc(d.file)}</td><td>B${esc(d.p.pBlock)} · T${esc(d.p.pTang)} · đợt ${esc(d.p.pDot)}</td><td>${esc(who)}</td><td><span class="chip ${c}">${t}</span></td><td class="num">${d.tong?fm(d.tong.dn)+' đ':''}</td><td>${d.status==='duyet'&&waitFn?`<button class="btn ok sm" data-ok="1">✓ Duyệt</button><button class="btn no sm" data-ok="0">↺ Trả lại</button>`:''}${OF.blob[d.id]?`<button class="btn sm" data-dl="${d.id}">⬇ Excel</button>`:''}${OF.files[d.id]&&!OF.running&&d.status!=='xong'?`<button class="btn sm" data-re="${d.id}">↻ Chạy lại</button>`:''}<button class="btn sm" data-see="${d.id}">Xem</button></td></tr>`}
+  return `<tr data-id="${d.id}"><td class="mono">${d.id}</td><td>${esc(d.file)}</td><td>${d.p.pBlock==='?'?'đang đọc…':`B${esc(d.p.pBlock)} · ${/^B/.test(d.p.pTang)?"Hầm ":"T"}${esc(d.p.pTang)}${+d.p.pSoTang>1?' ('+d.p.pSoTang+' tầng)':''} · đợt ${esc(d.p.pDot)}`}</td><td>${esc(who)}</td><td><span class="chip ${c}">${t}</span></td><td class="num">${d.tong?fm(d.tong.dn)+' đ':''}</td><td>${d.status==='duyet'&&waitFn?`<button class="btn ok sm" data-ok="1">✓ Duyệt</button><button class="btn no sm" data-ok="0">↺ Trả lại</button>`:''}${OF.blob[d.id]?`<button class="btn sm" data-dl="${d.id}">⬇ Excel</button>`:''}${OF.files[d.id]&&!OF.running&&d.status!=='xong'?`<button class="btn sm" data-re="${d.id}">↻ Chạy lại</button>`:''}<button class="btn sm" data-see="${d.id}">Xem</button></td></tr>`}
 function ofRender(){
   $('#ofList').innerHTML=OF.list.length?`<table class="oft"><thead><tr><th>Mã hồ sơ</th><th>Bản vẽ</th><th>Phạm vi</th><th>Đang ở</th><th>Trạng thái</th><th class="num">Đề nghị TT</th><th></th></tr></thead><tbody>${OF.list.map(ofRow).join('')}</tbody></table>`:'<p class="note" style="margin:8px 0 0">Chưa có hồ sơ. Thả bản vẽ vào ô trên để bắt đầu.</p>';
   HUM.forEach(h=>{const e=$('#n-'+h.id);if(!e)return;e.querySelector('.inbox')?.remove();const n=OF.list.filter(d=>d.holder===h.id&&(d.status==='duyet'||d.status==='tra')).length;
@@ -613,7 +608,7 @@ const fmt4=x=>(+x||0).toLocaleString('vi-VN',{maximumFractionDigits:4});
 function ofAdd(files){
   const dw=[...files].filter(f=>/\.dwg$/i.test(f.name));
   if(!dw.length){log('Hộp thư: chưa có file .dwg trong mục vừa thả. File Excel khối lượng nạp ở tab "Bảng khối lượng".','w');return}
-  const p=ofPar();if(!p.pBlock||!p.pTang){log('Hộp thư: cần ghi Block và Tầng của bản vẽ trước khi thả.','w');return}
+  const p=ofPar();p.pBlock='?';p.pTang='?';
   const n=OF.list.filter(d=>d.p.pDot==p.pDot).length+1;
   const d={id:`HS${p.pDot}-${String(n).padStart(3,'0')}`,file:dw.map(f=>f.name).join('; '),p,at:Date.now(),status:'cho',holder:'H4',note:{}};
   OF.list.unshift(d);OF.files[d.id]=dw;ofSave();ofRender();log(`📥 Hộp thư nhận ${d.id}: ${d.file} → chuyển Kỹ sư khối lượng`,'a');
@@ -642,10 +637,13 @@ async function ofProcess(d){
     const [who,txt,ap]=OF_STEPS[k];state[k]=ap?'wait':'run';ofSteps(d,state);d.holder=who;
     if(ap){if(!await ofGate(d,k,state))return}
     else{setNode(who,'run','Đang xử lý');log(`→ ${byId[who].n}: ${txt}`);await sleep(250);
-      if(k===0){d.note[k]=`Block ${p.pBlock}, tầng ${p.pTang}, cote ${p.pCoteDuoi}→${p.pCoteTren}, dày sàn ${p.pDaySan}, BBNT ${p.pBBNT||'(trống)'}`}
+      if(k===0){d.note[k]=`Đợt ${p.pDot}, BBNT ${p.pBBNT||'(chưa có)'}; block, tầng, cao độ đọc ở bước sau`}
       else if(k===1){BT=await bocTach();BT.onLog=(m,c)=>log('   '+m,c);
-        BT.setParams({pBlock:p.pBlock,pTang:p.pTang,pDot:p.pDot,pCoteDuoi:p.pCoteDuoi,pCoteTren:p.pCoteTren,pDaySan:p.pDaySan,pSoTang:p.pSoTang||1,pBBNT:p.pBBNT});
-        st=await BT.run(OF.files[d.id]);if(!st.files.length)throw new Error('Không đọc được bản vẽ');d.note[k]=`${st.layers.length} layer, ${st.layers.filter(l=>l.k!=='bo').length} layer đem bóc`}
+        BT.setParams({pDot:p.pDot,pBBNT:p.pBBNT});
+        st=await BT.run(OF.files[d.id]);if(!st.files.length)throw new Error('Không đọc được bản vẽ');
+        const bp=BT.params(),dt=BT.detected();Object.assign(p,{pBlock:bp.pBlock,pTang:bp.pTang,pSoTang:bp.pSoTang,pCoteDuoi:bp.pCoteDuoi,pCoteTren:bp.pCoteTren,pDaySan:bp.pDaySan});ofRender();
+        d.note[k]=`Block ${p.pBlock} (${dt.src.block||'không thấy, giữ số cũ'}), tầng ${p.pTang} (${dt.src.tang||'không thấy, giữ số cũ'}), cote ${p.pCoteDuoi}→${p.pCoteTren}, dày sàn ${p.pDaySan} (${dt.src.cote||'theo layer / số cũ'}); ${st.layers.filter(l=>l.k!=='bo').length} layer đem bóc`;
+        if(!dt.src.block||!dt.src.tang)log('   ⚠ Không đọc được block hoặc tầng trong bản vẽ: kiểm tra ở bàn Kỹ sư KL','w')}
       else if(k===2){if(!st.cv.length){d.note[k]='Không có công việc nào: bản vẽ chưa có layer 0AL- hoặc chưa chọn loại layer';throw new Error('Bản vẽ không ra khối lượng. Mở trang Bóc tách, chọn loại layer ở tab "Theo layer" rồi chạy lại.')}
         st.cv.forEach(c=>log(`   ${c.C}: ${fmt4(c.K)} ${c.D}`));d.note[k]=`${st.cv.length} công việc, ${st.warn.filter(w=>w.lv==='r').length} cảnh báo cần kiểm tra`}
       else if(k===3){map=st.cv.map(c=>({C:c.C,D:c.D,K:c.K,mucs:c.mucs,...matchBOQ(c,p)}));d.res={map,warn:st.warn};

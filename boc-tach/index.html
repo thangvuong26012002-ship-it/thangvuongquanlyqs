@@ -236,8 +236,31 @@ function findCopies(items,cls){
     if(l.some(r=>r!==o&&!drop.has(r.i)&&Math.abs(o.a-r.a-e.dx)<150&&Math.abs(o.b-r.b-e.dy)<150))drop.add(o.i)}
   return{drop,vec:good}}
 
+/* ---------- tự đọc block, tầng, cao độ ----------
+   Thứ tự: tên file → tiêu đề trên bản vẽ; cao độ theo cách ghi trong HSTT đợt 9 (cote kết cấu), không có thì lấy
+   bảng cao độ sàn hoàn thiện trên bản vẽ (FL − 0,05); dày sàn theo HSTT, không có thì lấy layer "… SÀN n". */
+const LEVELS={'4.7':{'1':[-0.05,8.75,0.15],'2':[9.95,13.95,0.16],typ:[13.95,17.45,0.15]}};
+function detect(files){
+  const U2=x=>U(String(x||'')),names=files.map(f=>U2(f.name)).join(' '),tx=files.flatMap(f=>(f.texts||[]).map(t=>U2(t.t)));
+  const most=arr=>{const c={};arr.forEach(x=>c[x]=(c[x]||0)+1);return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]};
+  const o={src:{}};
+  let m=names.match(/BLOCK\s*(4\.\d)(?!\s*[-–]\s*4)/);if(m){o.pBlock=m[1];o.src.block='tên file'}
+  else{const b=most(tx.flatMap(t=>[...t.matchAll(/BLOCK\s*(4\.\d)(?!\s*[-–]\s*4)/g)].map(x=>x[1])));if(b){o.pBlock=b;o.src.block='tiêu đề bản vẽ'}}
+  const tangOf=s=>{let k=s.match(/TẦNG\s*(\d+)\s*[-–]\s*(?:TẦNG\s*)?(\d+)/);if(k)return{t:k[1]+'-'+k[2],n:+k[2]-+k[1]+1};
+    k=s.match(/HẦM\s*(B\d+)/);if(k)return{t:k[1],n:1};k=s.match(/TẦNG\s*(\d+|MÁI)/);if(k)return{t:k[1]==='MÁI'?'mái':k[1],n:1};return null};
+  let t=tangOf(names);if(t)o.src.tang='tên file';
+  else{const ts=tx.filter(x=>/MẶT BẰNG/.test(x)).map(tangOf).filter(Boolean);const k=most(ts.map(x=>x.t));if(k){t=ts.find(x=>x.t===k);o.src.tang='tiêu đề bản vẽ'}}
+  if(t){o.pTang=t.t;o.pSoTang=t.n}
+  const first=t?(t.t.match(/^\d+/)||[])[0]:null;
+  const L=LEVELS[o.pBlock]||null,lv=L&&first?(L[first]||(+first>=3?L.typ:null)):null;
+  if(lv){[o.pCoteDuoi,o.pCoteTren,o.pDaySan]=lv;o.src.cote='HSTT đợt 9'}
+  else if(first){const fl={};files.forEach(f=>{const T=(f.texts||[]);T.forEach(a=>{const k=U2(a.t).match(/^TẦNG\s*(\d+)$/);if(!k)return;
+      const near=T.filter(b=>Math.abs(b.y-a.y)<300&&b.x>a.x&&/^[+-]\s?\d{1,3}[.,]\d{3}$/.test(String(b.t).trim())).sort((p,q)=>p.x-q.x)[0];if(near)fl[k[1]]=num(String(near.t).replace(/\s/g,''))})});
+    if(fl[first]!=null&&fl[+first+1]!=null){o.pCoteDuoi=+(fl[first]-0.05).toFixed(3);o.pCoteTren=+(fl[+first+1]-0.05).toFixed(3);o.src.cote='bảng cao độ FL trên bản vẽ (FL − 0,05)'}}
+  return o}
+
 /* ---------- đọc file ---------- */
-let FILES=[];
+let FILES=[],AUTO_HS=false;
 const worker=new Worker('worker.js',{type:'module'});
 const waiters={};let seq=0;
 worker.onmessage=e=>{const d=e.data;if(d.type==='log'){log(d.m);return}const w=waiters[d.id];if(w){delete waiters[d.id];d.type==='done'?w.ok(d):w.no(new Error(d.err))}};
@@ -258,7 +281,13 @@ async function handle(list){
       FILES=FILES.filter(x=>x.name!==r.name);FILES.push({name:r.name,base:r.name.replace(/\.dwg$/i,''),items:r.items,texts:r.texts||[]});
     }catch(err){log('✗ '+f.name+': '+err.message,'r')}
   }
-  if(FILES.length){log('→ Agent Đo bóc: gom theo layer, đo kích thước…');build();
+  if(FILES.length){
+    const dt=detect(FILES),set=[];
+    for(const k of ['pBlock','pTang','pSoTang','pCoteDuoi','pCoteTren','pDaySan'])if(dt[k]!=null&&dt[k]!==''){const e=$('#'+k);if(e){e.value=dt[k];set.push(k)}}
+    try{localStorage.setItem('bocTach',JSON.stringify(P()))}catch(_){}$('#hFormula').textContent='H '+hExpr(P());
+    const p=P();AUTO_HS=dt.pDaySan==null;
+    log(`✓ Tự đọc từ bản vẽ: Block ${p.pBlock} (${dt.src.block||'giữ như cũ'}), tầng ${p.pTang} (${dt.src.tang||'giữ như cũ'})`+(dt.src.cote?`, cote ${p.pCoteDuoi} → ${p.pCoteTren}, dày sàn ${p.pDaySan} (${dt.src.cote})`:', cao độ: bản vẽ không ghi, dùng số đang có'),dt.src.block&&dt.src.tang?'g':'w');
+    log('→ Agent Đo bóc: gom theo layer, đo kích thước…');build();
     if(ROWS.length)log('✓ Đã tạo dòng DBKL. Kiểm tra tab "Cảnh báo" trước khi dùng.','g');
     else{      const gy=LAYERS.filter(x=>x.c.goiY).slice(0,6).map(x=>x.l);
       log(`⚠ Bản vẽ không có layer 0AL- nên chưa biết bóc layer nào. Mở tab "Theo layer", chọn loại (cột, vách, dầm, sàn, tường…) cho layer cần bóc${gy.length?'; layer tên giống cấu kiện: '+gy.join('; '):''}.`,'w');
@@ -363,7 +392,8 @@ function build(){
   const T=`tầng ${p.pTang}`;
 
   /* 0. Kết cấu: cột, vách, dầm, sàn (theo cẩm nang DBKL-KC) */
-  const hs=num(p.pDaySan)||0;
+  let hs=num(p.pDaySan)||0;
+  if(AUTO_HS&&G.vksan.length){const c={};G.vksan.forEach(o=>{const n=num(SEC[o.c.code]||secFromName(o.l,'vksan'));if(n)c[n]=(c[n]||0)+1});const k=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];if(k){hs=+k/1000;$('#pDaySan').value=hs}}
   const byLayer=l=>{const g=new Map();l.forEach(o=>{g.has(o.l)||g.set(o.l,[]);g.get(o.l).push(o)});return [...g.entries()].sort((a,b)=>a[0].localeCompare(b[0],'vi'))};
   const ar=x=>Math.round(x/1e6*1000)/1000;   // mm² → m², 3 số lẻ
   const thk=cd=>num(SEC[cd]);                // mm
@@ -691,6 +721,7 @@ $('#btnXlsx').onclick=async()=>{
 window.BocTach={
   setParams(o){for(const [k,v] of Object.entries(o||{})){const e=$('#'+k);if(e&&v!=null)e.value=v}onParam()},
   params:()=>P(),
+  detected:()=>detect(FILES),
   async run(files){await handle(files);return this.state()},
   state:()=>({rows:ROWS.map(r=>({t:r.t,A:r.A,B:r.B,C:r.C,D:r.D,E:r.E,div:r.div,J:r.J,K:r.K,Jv:r.Jv,L:r.L,N:r.N})),
     cv:ROWS.filter(r=>r.t==='cv').map(c=>({A:c.A,C:c.C,D:c.D,K:c.K,mucs:c.mucs.map(m=>({C:m.C,N:m.N,K:m.K/c.div}))})),

@@ -35,7 +35,7 @@ self.onmessage = async (e) => {
       } else if ((x.type === 'TEXT' || x.type === 'MTEXT')) {
         const t = clean(x.text ?? x.contents);
         const p = x.insertionPoint || x.startPoint || {};
-        if (t && (mark || /\d\s*[xX×*]\s*\d|\d\s*m2?\b/.test(t))) texts.push({ l: L, t, x: p.x, y: p.y });
+        if (t && (mark || /\d\s*[xX×*]\s*\d|\d\s*m2?\b|[+-]\s?\d{1,3}[.,]\d{3}|TẦNG|HẦM|BLOCK|MÁI/i.test(t)) && texts.length < 20000) texts.push({ l: L, t, x: p.x, y: p.y });
       } else if (x.type === 'INSERT' && x.insertionPoint) {
         items.push({ l: L, h: x.handle, c: false, ins: x.name || x.blockName || '', v: [[x.insertionPoint.x, x.insertionPoint.y]] });
       } else if ((x.type === 'POLYLINE2D' || x.type === 'POLYLINE') && Array.isArray(x.vertices)) {
