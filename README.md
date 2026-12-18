@@ -97,7 +97,7 @@ Quy tắc bóc và viết diễn giải theo mẫu sheet DBKL của hồ sơ tha
 
 ## Khoanh trục (cách làm hằng ngày)
 
-Thả bản vẽ DWG vào Hộp thư đến trên trang Claim. Bản vẽ hiện ra để khoanh: kéo chuột quanh vùng cần làm hồ sơ (lăn chuột phóng to, Shift + kéo để di chuyển), gõ tên trục nếu bản vẽ không có lưới trục, bấm "✓ Xong". Các bàn tự bóc trong vùng đó, khớp BOQ, chờ duyệt và lập Excel hồ sơ.
+Mặc định thả bản vẽ vào Hộp thư đến là bóc full trục (cả bản vẽ), không hỏi gì. Chỉ khi làm một phần bản vẽ thì tích "Khoanh trục" trước khi thả, bản vẽ hiện ra để khoanh: kéo chuột quanh vùng cần làm hồ sơ (lăn chuột phóng to, Shift + kéo để di chuyển), gõ tên trục nếu bản vẽ không có lưới trục, bấm "✓ Xong". Các bàn tự bóc trong vùng đó, khớp BOQ, chờ duyệt và lập Excel hồ sơ.
 
 - Có lưới trục (vòng tròn ghi tên trục, đường trục) trong bản vẽ hoặc trong file lưới trục thả kèm: vùng tự bắt vào trục, tự đặt tên "trục 1-5/A-D", và chọn nhanh "Từ trục … đến …". Ở chế độ "Mỗi cấu kiện một dòng", mỗi dòng chi tiết tự ghi vị trí, vd "BT TR1 trục 2-3/B-C".
 - Tên vùng ghi vào dòng mục ("2.1 Bổ trụ tầng 2 – trục 1-5/A-D") và cột Phạm vi của hồ sơ.

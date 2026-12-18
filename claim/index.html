@@ -249,9 +249,10 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
           <label class="drop ofDrop" id="ofDrop" title="Kéo thả bản vẽ DWG vào đây hoặc bấm để chọn">📥 Thả bản vẽ DWG hoặc <u>chọn file</u><input type="file" id="ofIn" accept=".dwg" multiple></label>
           <label class="ofF">Đợt<input data-o="pDot" type="number" value="10" id="ofDot"></label>
           <label class="ofF ofB">BBNT<input data-o="pBBNT" placeholder="mã BBNT, trống = chưa NT"></label>
+          <label class="ofF" title="Mặc định bóc full trục (cả bản vẽ). Bật khi chỉ làm một phần: bản vẽ hiện ra để khoanh vùng theo trục."><input type="checkbox" id="ofKhoanh"> Khoanh trục</label>
           <button class="btn sm" id="ofTotal" disabled title="Gộp mọi hồ sơ đã được CĐT duyệt của đợt này thành một file">⬇ Hồ sơ tổng đợt</button>
           <button class="btn sm" id="ofCfgBtn" title="Máy chủ Google, nạp dữ liệu HĐ, chốt đợt">⚙</button>
-          <span class="ofHint" title="Thả bản vẽ → khoanh vùng theo trục → các bàn tự bóc, khớp BOQ, lập hồ sơ. Block, tầng, cao độ tự đọc từ bản vẽ; sai thì sửa trên trang Bóc tách rồi Chạy lại.">ⓘ Thả bản vẽ → khoanh trục → tự ra hồ sơ</span>
+          <span class="ofHint" title="Thả bản vẽ → các bàn tự bóc cả bản vẽ (full trục); bật Khoanh trục khi chỉ làm một phần →, khớp BOQ, lập hồ sơ. Block, tầng, cao độ tự đọc từ bản vẽ; sai thì sửa trên trang Bóc tách rồi Chạy lại.">ⓘ Thả bản vẽ → tự ra hồ sơ (full trục)</span>
         </div>
         <div id="ofPar" hidden></div>
         <div id="ofCfg" class="cfg" hidden></div>
@@ -838,13 +839,13 @@ const fmt4=x=>(+x||0).toLocaleString('vi-VN',{maximumFractionDigits:4});
 function ofAdd(files){
   const dw=[...files].filter(f=>/\.dwg$/i.test(f.name));
   if(!dw.length){log('Hộp thư: chưa có file .dwg trong mục vừa thả. File Excel khối lượng nạp ở tab "Bảng khối lượng".','w');return}
-  const p=ofPar();p.pBlock='?';p.pTang='?';
+  const p=ofPar();p.pBlock='?';p.pTang='?';p.khoanh=!!$('#ofKhoanh').checked;
   if(CFG.api&&CFG.clientId&&!ONLINE()){log('Hộp thư: đăng nhập Google trước khi nộp hồ sơ.','w');return}
   if(ONLINE()&&!ME.roles.includes('KSKL')){log('Hộp thư: chỉ tài khoản có vai trò Kỹ sư KL được nộp bản vẽ.','w');return}
   if(ONLINE()&&DOTS.some(x=>+x.dot===+p.pDot&&String(x.trang_thai).toUpperCase()==='CHOT')){log(`Hộp thư: đợt ${p.pDot} đã chốt, không nộp thêm được.`,'w');return}
   const fname=dw.map(f=>f.name).join('; ');
   const dup=OF.list.find(d=>d.file===fname&&d.p.pDot==p.pDot&&d.status!=='tra'&&d.status!=='loi');
-  if(dup)log(`ⓘ Bản vẽ này đã có hồ sơ ${dup.id} ở đợt ${p.pDot}. Khoanh vùng trục khác để làm hồ sơ phần còn lại; khoanh trùng vùng sẽ bị chặn để không tính hai lần.`,'w');
+  if(dup)log(`ⓘ Bản vẽ này đã có hồ sơ ${dup.id} ở đợt ${p.pDot}. Nộp lại cùng phạm vi sẽ bị chặn để không tính hai lần.`,'w');
   const old=OF.list.find(d=>d.server&&d.file===fname&&d.p.pDot==p.pDot&&d.status==='tra');
   OF.list=OF.list.filter(d=>!(d.file===fname&&d.p.pDot==p.pDot&&(d.status==='tra'||d.status==='loi')));
   const n=Math.max(0,...OF.list.filter(d=>d.p.pDot==p.pDot).map(d=>+d.id.split('-')[1]||0))+1;
@@ -867,14 +868,16 @@ async function ofGate(d,k,state){const [who,txt]=OF_STEPS[k],w=byId[who];
   if(!ok){d.status='tra';d.note[k]='Trả lại';state[k]='';ofSteps(d,state);setNode(who,'','Trả lại');log(`↺ ${w.n} trả lại ${d.id}. Sửa bản vẽ / thông số rồi bấm "↻ Chạy lại".`,'r');return false}
   d.status='dang';d.note[k]='Đã duyệt '+now();log(`✓ ${w.n} đã duyệt ${d.id}`,'g');return true}
 
+function ofDup(d){
+  const zk=x=>(x.p.zoneLab||[]).map(v=>v.toLowerCase()),mine=zk(d);
+  const dup=OF.list.find(x=>x!==d&&x.file===d.file&&x.p.pDot==d.p.pDot&&!['tra','loi'].includes(x.status)&&(()=>{const o=zk(x);return !o.length||!mine.length||o.some(v=>mine.includes(v))})());
+  if(dup){const t=dup.p.zoneLab&&dup.p.zoneLab.length?'vùng '+dup.p.zoneLab.join('; '):'cả bản vẽ';throw new Error(`Trùng hồ sơ ${dup.id} (${t}) cùng bản vẽ, cùng đợt: không tính hai lần. ${mine.length?'Khoanh vùng khác':'Bật Khoanh trục để làm phần còn lại'} hoặc xoá ${dup.id} trước.`)}}
 async function ofPick(d,BT){const f=$('#bocFrame'),bg=$('#pickBg');
   bg.hidden=false;f.hidden=false;f.classList.add('pickOv');setNode('A1','wait','Chờ khoanh trục');
   log(`✍ ${d.id}: khoanh vùng theo trục trên bản vẽ rồi bấm "✓ Xong, bóc vùng đã khoanh". Không khoanh thì bóc cả bản vẽ.`,'w');
   try{await BT.pick()}finally{f.classList.remove('pickOv');f.hidden=true;bg.hidden=true}
   d.p.zoneLab=BT.zones().map(z=>z.label);setNode('A1','run','Đang xử lý');
-  const zk=x=>(x.p.zoneLab||[]).map(v=>v.toLowerCase()),mine=zk(d);
-  const dup=OF.list.find(x=>x!==d&&x.file===d.file&&x.p.pDot==d.p.pDot&&!['tra','loi'].includes(x.status)&&(()=>{const o=zk(x);return !o.length||!mine.length||o.some(v=>mine.includes(v))})());
-  if(dup){const t=dup.p.zoneLab&&dup.p.zoneLab.length?'vùng '+dup.p.zoneLab.join('; '):'cả bản vẽ';throw new Error(`Trùng hồ sơ ${dup.id} (${t}) cùng bản vẽ, cùng đợt: không tính hai lần. Khoanh vùng khác hoặc xoá ${dup.id} trước.`)}
+
   log(d.p.zoneLab.length?`   ✓ Bóc trong ${d.p.zoneLab.length} vùng: ${d.p.zoneLab.join('; ')}`:'   ✓ Không khoanh: bóc cả bản vẽ','g')}
 async function ofProcess(d){OF.cur=d.id;
   const p=d.p,state=[],seqIds=OF_STEPS.map(s=>s[0]);OFSEQ=seqIds;d.status='dang';d.note={};
@@ -889,7 +892,7 @@ async function ofProcess(d){OF.cur=d.id;
       else if(k===1){BT=await bocTach();BT.onLog=(m,c)=>log('   '+m,c);
         BT.setParams({pDot:p.pDot,pBBNT:p.pBBNT});
         st=await BT.run(OF.files[d.id]);if(!st.files.length)throw new Error('Không đọc được bản vẽ');
-        await ofPick(d,BT);st=BT.state();
+        if(d.p.khoanh)await ofPick(d,BT);else{if(BT.zones().length)BT.setZones([]);d.p.zoneLab=[]}ofDup(d);st=BT.state();
         const bp=BT.params(),dt=BT.detected();p.coteKnown=!!dt.src.cote;Object.assign(p,{pBlock:bp.pBlock,pTang:bp.pTang,pSoTang:bp.pSoTang,pCoteDuoi:bp.pCoteDuoi,pCoteTren:bp.pCoteTren,pDaySan:bp.pDaySan});ofRender();
         d.note[k]=`Block ${p.pBlock} (${dt.src.block||'không thấy, giữ số cũ'}), tầng ${p.pTang} (${dt.src.tang||'không thấy, giữ số cũ'}), ${dt.src.cote?`cote ${p.pCoteDuoi}→${p.pCoteTren}, dày sàn ${p.pDaySan} (${dt.src.cote})`:`bản vẽ không ghi cao độ tầng, dày sàn ${p.pDaySan} theo layer`}; ${st.layers.filter(l=>l.k!=='bo').length} layer đem bóc; ${p.zoneLab&&p.zoneLab.length?'chỉ bóc vùng khoanh: '+p.zoneLab.join('; '):'bóc cả bản vẽ (không khoanh)'}`;
         if(!dt.src.block||!dt.src.tang)log('   ⚠ Không đọc được block hoặc tầng trong bản vẽ: kiểm tra ở bàn Kỹ sư KL','w')}
