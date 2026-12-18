@@ -132,15 +132,19 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
 .live i{flex:none;width:9px;height:9px;border-radius:50%;background:#64748b}.live.on i{background:#fb7185;box-shadow:0 0 10px #fb7185;animation:pl 1.2s infinite}
 @keyframes pl{50%{opacity:.35}}
 
-.office{margin-bottom:14px}.ofGrid{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:12px;align-items:stretch}
-.ofGrid .drop{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:13px;color:var(--mu);min-height:150px}.ofGrid .drop b{color:var(--ink);font-size:14px}.drop.over{border-color:var(--cy);background:#22d3ee14}
-#ofPar{grid-template-columns:repeat(2,minmax(0,1fr));align-content:center}#ofPar label{font-size:11.5px}
-.oft{width:100%;font-size:12.5px;margin-top:12px}.oft th{text-align:left;color:var(--mu);font-weight:600;padding:6px;border-bottom:1px solid var(--ln)}.oft td{padding:6px;border-bottom:1px solid var(--ln);vertical-align:middle}.oft .num{text-align:right;font-family:"JetBrains Mono",monospace}
-.btn.sm{min-height:30px;padding:4px 10px;font-size:12px;margin-left:4px}
-.chip{font-size:11px;border:1px solid var(--ln);border-radius:6px;padding:2px 7px;white-space:nowrap}.chip.run{color:var(--cy);border-color:var(--cy)}.chip.wait{color:var(--am);border-color:var(--am)}.chip.ok{color:var(--gr);border-color:var(--gr)}.chip.no{color:var(--rd);border-color:var(--rd)}
+.office{margin-bottom:12px;padding:10px 12px}
+.ofBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ofT{font-size:12px;font-weight:700;color:var(--am);letter-spacing:.3px;white-space:nowrap}
+.ofDrop{flex:1 1 260px;display:flex;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:6px 12px;font-size:12.5px;cursor:pointer;position:relative;border-radius:10px}
+.ofDrop u{color:var(--cy)}.ofDrop input{position:absolute;inset:0;opacity:0;cursor:pointer}.drop.over{border-color:var(--cy);background:#22d3ee14}
+.ofF{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mu);white-space:nowrap}.ofF input{min-height:34px;height:34px;padding:4px 8px;font-size:13px;width:64px;background:var(--p1);color:var(--ink);border:1px solid var(--ln);border-radius:8px}.ofF input:focus{outline:2px solid var(--cy);outline-offset:1px}.ofB input{width:190px}
+.ofHint{font-size:11px;color:var(--mu);cursor:help;white-space:nowrap}
+.oft{width:100%;font-size:12px;margin-top:8px}.oft th{text-align:left;color:var(--mu);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--ln);font-size:11px}.oft td{padding:4px 6px;border-bottom:1px solid var(--ln);vertical-align:middle}.oft tr:last-child td{border-bottom:0}.oft td.num{text-align:right;font-family:"JetBrains Mono",monospace}.oft th.num{text-align:right}
+.oft td:nth-child(2){max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.sm{min-height:26px;padding:2px 9px;font-size:11.5px;margin-left:4px}
+.chip{font-size:11px;border:1px solid var(--ln);border-radius:6px;padding:1px 7px;white-space:nowrap}.chip.run{color:var(--cy);border-color:var(--cy)}.chip.wait{color:var(--am);border-color:var(--am)}.chip.ok{color:var(--gr);border-color:var(--gr)}.chip.no{color:var(--rd);border-color:var(--rd)}
 .nd .inbox{position:absolute;top:6px;right:8px;font-size:11px;color:var(--am);font-weight:700}
 #lvRes select{width:100%;margin-top:4px;font-size:12px;min-height:30px;background:var(--p1);color:var(--ink);border:1px solid var(--ln);border-radius:6px}
-@media(max-width:900px){.ofGrid{grid-template-columns:1fr}#ofPar{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #lvRes table{width:100%;font-size:12.5px;margin:4px 0 14px}#lvRes td{padding:5px 6px;border-bottom:1px solid var(--ln)}#lvRes td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
 #upMsg{flex-basis:100%;font-size:12.5px;color:var(--mu)}#upMsg b{color:var(--gr)}#upMsg.err{color:var(--rd)}
 @media(max-width:1200px){.grid{grid-template-columns:240px minmax(0,1fr)}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--ln);display:grid;grid-template-columns:1fr 1fr;gap:16px}.flow{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -219,16 +223,14 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
       <p class="h"><span style="color:var(--mu)">LUỒNG DỮ LIỆU — TỪ BẢN VẼ SHOP ĐẾN ĐỀ NGHỊ THANH TOÁN</span></p>
       <div class="flow" id="flow"></div>
       <div class="card office">
-        <p class="h" style="margin:0 0 10px"><span style="color:var(--am)"><i class="dot" style="background:var(--am);box-shadow:0 0 8px var(--am)"></i>HỘP THƯ ĐẾN — VĂN PHÒNG KHỐI LƯỢNG</span><span>Bản vẽ → Kỹ sư KL → Agent → Trưởng QS → TVGS → CĐT</span></p>
-        <div class="ofGrid">
-          <div class="drop" id="ofDrop"><b>📥 Thả bản vẽ DWG vào đây</b><br>hồ sơ tự đi qua từng bộ phận, dừng ở bàn người duyệt<br>
-            <span class="btn pri file" style="margin-top:8px">📂 Chọn bản vẽ<input type="file" id="ofIn" accept=".dwg" multiple></span></div>
-          <div class="fm" id="ofPar">
-            <label>Đợt thanh toán<input data-o="pDot" type="number" value="10"></label>
-            <label>Mã BBNT công việc (nếu đã có)<input data-o="pBBNT" placeholder="để trống = chưa nghiệm thu"></label>
-            <p class="note" style="grid-column:1/-1;margin:0">Block, tầng, số tầng, cote sàn và dày sàn <b>tự đọc từ bản vẽ</b> (tên file, tiêu đề, bảng cao độ) theo cách ghi trong HSTT đợt 9. Kết quả đọc hiện ở cột “Phạm vi” và bước 2 bên phải; sai thì sửa trên trang Bóc tách rồi bấm “↻ Chạy lại”.</p>
-          </div>
+        <div class="ofBar">
+          <span class="ofT"><i class="dot" style="background:var(--am);box-shadow:0 0 8px var(--am)"></i>HỘP THƯ ĐẾN</span>
+          <label class="drop ofDrop" id="ofDrop" title="Kéo thả bản vẽ DWG vào đây hoặc bấm để chọn">📥 Thả bản vẽ DWG hoặc <u>chọn file</u><input type="file" id="ofIn" accept=".dwg" multiple></label>
+          <label class="ofF">Đợt<input data-o="pDot" type="number" value="10" id="ofDot"></label>
+          <label class="ofF ofB">BBNT<input data-o="pBBNT" placeholder="mã BBNT, trống = chưa NT"></label>
+          <span class="ofHint" title="Block, tầng, số tầng, cote sàn và dày sàn tự đọc từ bản vẽ (tên file, tiêu đề, bảng cao độ) theo cách ghi trong HSTT đợt 9. Sai thì sửa trên trang Bóc tách rồi bấm Chạy lại.">ⓘ Block, tầng, cao độ tự đọc từ bản vẽ</span>
         </div>
+        <div id="ofPar" hidden></div>
         <div class="scroll" id="ofList"></div>
       </div>
       <iframe id="bocFrame" src="../boc-tach/?embed=1" hidden title="Bộ bóc tách chạy ngầm"></iframe>
@@ -559,9 +561,9 @@ const ofSave=()=>{try{localStorage.setItem('claimOffice',JSON.stringify(OF.list.
 const nzv=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 const STOP=new Set('va cho cac bang bao gom theo don gia khong doi do may bom tu hanh da 1x2 sxld thao xuat lap dung'.split(' '));
 const toks=s=>nzv(s).replace(/<=|>=|</g,' ').split(/[^a-z0-9.,]+/).map(x=>x.replace(/[.,]+$/,'')).filter(x=>x&&!STOP.has(x));
-function ofPar(){const o={};document.querySelectorAll('#ofPar [data-o]').forEach(e=>o[e.dataset.o]=e.value.trim());return o}
+function ofPar(){const o={};document.querySelectorAll('.ofBar [data-o]').forEach(e=>o[e.dataset.o]=e.value.trim());return o}
 (function(){let bt={};try{bt=JSON.parse(localStorage.getItem('bocTach')||'{}')}catch(e){}
- const set=(k,v)=>{const e=document.querySelector(`#ofPar [data-o="${k}"]`);if(e&&v!=null&&v!=='')e.value=v};
+ const set=(k,v)=>{const e=document.querySelector(`.ofBar [data-o="${k}"]`);if(e&&v!=null&&v!=='')e.value=v};
  set('pBBNT',bt.pBBNT);set('pDot',F.dot||bt.pDot);})();
 
 let FRAME=null;
@@ -586,9 +588,9 @@ function matchBOQ(cv,p){
 const num0=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
 
 function ofRow(d){const [t,c]=OF_ST[d.status]||['',''];const who=d.holder&&byId[d.holder]?byId[d.holder].n:'';
-  return `<tr data-id="${d.id}"><td class="mono">${d.id}</td><td>${esc(d.file)}</td><td>${d.p.pBlock==='?'?'đang đọc…':`B${esc(d.p.pBlock)} · ${/^B/.test(d.p.pTang)?"Hầm ":"T"}${esc(d.p.pTang)}${+d.p.pSoTang>1?' ('+d.p.pSoTang+' tầng)':''} · đợt ${esc(d.p.pDot)}`}</td><td>${esc(who)}</td><td><span class="chip ${c}">${t}</span></td><td class="num">${d.tong?fm(d.tong.dn)+' đ':''}</td><td>${d.status==='duyet'&&waitFn?`<button class="btn ok sm" data-ok="1">✓ Duyệt</button><button class="btn no sm" data-ok="0">↺ Trả lại</button>`:''}${OF.blob[d.id]?`<button class="btn sm" data-dl="${d.id}">⬇ Excel</button>`:''}${OF.files[d.id]&&!OF.running&&d.status!=='xong'?`<button class="btn sm" data-re="${d.id}">↻ Chạy lại</button>`:''}<button class="btn sm" data-see="${d.id}">Xem</button></td></tr>`}
+  return `<tr data-id="${d.id}"><td class="mono">${d.id}</td><td title="${esc(d.file)}">${esc(d.file)}</td><td>${d.p.pBlock==='?'?'đang đọc…':`B${esc(d.p.pBlock)} · ${/^B/.test(d.p.pTang)?"Hầm ":"T"}${esc(d.p.pTang)}${+d.p.pSoTang>1?' ('+d.p.pSoTang+' tầng)':''} · đợt ${esc(d.p.pDot)}`}</td><td>${esc(who)}</td><td><span class="chip ${c}">${t}</span></td><td class="num">${d.tong?fm(d.tong.dn)+' đ':''}</td><td>${d.status==='duyet'&&waitFn?`<button class="btn ok sm" data-ok="1">✓ Duyệt</button><button class="btn no sm" data-ok="0">↺ Trả lại</button>`:''}${OF.blob[d.id]?`<button class="btn sm" data-dl="${d.id}">⬇ Excel</button>`:''}${OF.files[d.id]&&!OF.running&&d.status!=='xong'?`<button class="btn sm" data-re="${d.id}">↻ Chạy lại</button>`:''}<button class="btn sm" data-see="${d.id}">Xem</button></td></tr>`}
 function ofRender(){
-  $('#ofList').innerHTML=OF.list.length?`<table class="oft"><thead><tr><th>Mã hồ sơ</th><th>Bản vẽ</th><th>Phạm vi</th><th>Đang ở</th><th>Trạng thái</th><th class="num">Đề nghị TT</th><th></th></tr></thead><tbody>${OF.list.map(ofRow).join('')}</tbody></table>`:'<p class="note" style="margin:8px 0 0">Chưa có hồ sơ. Thả bản vẽ vào ô trên để bắt đầu.</p>';
+  $('#ofList').innerHTML=OF.list.length?`<table class="oft"><thead><tr><th>Mã hồ sơ</th><th>Bản vẽ</th><th>Phạm vi</th><th>Đang ở</th><th>Trạng thái</th><th class="num">Đề nghị TT</th><th></th></tr></thead><tbody>${OF.list.map(ofRow).join('')}</tbody></table>`:'';
   HUM.forEach(h=>{const e=$('#n-'+h.id);if(!e)return;e.querySelector('.inbox')?.remove();const n=OF.list.filter(d=>d.holder===h.id&&(d.status==='duyet'||d.status==='tra')).length;
     if(n){const s=document.createElement('span');s.className='inbox';s.textContent='📥 '+n;e.appendChild(s)}});
 }
@@ -696,7 +698,7 @@ $('#ofList').addEventListener('click',e=>{const b=e.target.closest('button');if(
   else if(b.dataset.re){OF.queue.push(b.dataset.re);ofPump()}
   else if(b.dataset.see){const d=OF.list.find(x=>x.id===b.dataset.see);const s=[];OF_STEPS.forEach((x,i)=>{if(d.note&&d.note[i])s[i]=d.status==='tra'&&d.note[i]==='Trả lại'?'':'done'});ofSteps(d,s);ofShow(d)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('#lvRes select[data-map]')){const d=OF.list.find(x=>x.status==='duyet'&&x.holder==='H4');if(!d)return;const r=d.res.map[+t.dataset.map];r.code=t.value;r.why=t.value?'Kỹ sư KL chọn':'';log(`✎ ${d.id}: ${r.C} → ${t.value||'không đưa vào claim'}`);ofShow(d)}
-  if(t.closest('#ofPar'))try{const bt=JSON.parse(localStorage.getItem('bocTach')||'{}');Object.assign(bt,ofPar());localStorage.setItem('bocTach',JSON.stringify(bt))}catch(_){}});
+  if(t.closest('.ofBar'))try{const bt=JSON.parse(localStorage.getItem('bocTach')||'{}');Object.assign(bt,ofPar());localStorage.setItem('bocTach',JSON.stringify(bt))}catch(_){}});
 ofRender();
 select(cur);
 }
