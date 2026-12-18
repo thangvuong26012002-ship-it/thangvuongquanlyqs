@@ -157,7 +157,7 @@ td.f{font-family:"JetBrains Mono",monospace;font-size:12px;color:#7dd3fc}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>new Date().toLocaleTimeString('vi-VN',{hour12:false});
-function log(m,k=''){const d=document.createElement('div');d.innerHTML=`<time>[${now()}]</time><span class="${k}">${esc(m)}</span>`;$('#log').appendChild(d);$('#log').scrollTop=1e9}
+function log(m,k=''){try{window.BocTach?.onLog?.(m,k)}catch(_){}const d=document.createElement('div');d.innerHTML=`<time>[${now()}]</time><span class="${k}">${esc(m)}</span>`;$('#log').appendChild(d);$('#log').scrollTop=1e9}
 const n3=x=>Math.round(x*1000)/1000;
 const fmt=(x,d=3)=>x==null||x===''?'':Number(x).toLocaleString('vi-VN',{maximumFractionDigits:d});
 
@@ -560,8 +560,8 @@ function render(){
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t))});
 
 /* ---------- xuất Excel theo mẫu DBKL ---------- */
-$('#btnXlsx').onclick=async()=>{
-  if(!window.ExcelJS){log('Không tải được thư viện Excel.','r');return}
+async function makeWb(){
+  if(!window.ExcelJS)throw new Error('Không tải được thư viện Excel.');
   const p=P(),wb=new ExcelJS.Workbook();wb.calcProperties.fullCalcOnLoad=true;wb.creator='Quản lý chi phí – Bóc tách';
   const A='Arial',thin={style:'thin',color:{argb:'FFBFBFBF'}},bd={top:thin,bottom:thin,left:thin,right:thin};
   const ws=wb.addWorksheet('DBKL',{views:[{state:'frozen',ySplit:3}]});
@@ -657,10 +657,25 @@ $('#btnXlsx').onclick=async()=>{
   const s3=wb.addWorksheet('Canh_bao');s3.columns=[{width:10},{width:40},{width:90},{width:12},{width:12},{width:12}];
   s3.addRow(['Mức','Layer','Nội dung','Handle','X','Y']).font={name:A,bold:true};
   WARN.forEach(w=>s3.addRow([w.lv==='r'?'Kiểm tra':'Lưu ý',w.l,w.m,w.h,w.x===''?'':Math.round(w.x),w.y===''?'':Math.round(w.y)]).font={name:A});
-  const buf=await wb.xlsx.writeBuffer();
   const name=`DBKL_B${p.pBlock}_T${String(p.pTang).replace(/[^\w.-]+/g,'-')}_dot${p.pDot}.xlsx`;
+  return{wb,name}}
+$('#btnXlsx').onclick=async()=>{
+  let wb,name;try{({wb,name}=await makeWb())}catch(e){log(e.message,'r');return}
+  const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
   log('→ Agent Xuất Excel: '+name,'g');
+};
+/* ---------- API cho trang Claim (hệ thống văn phòng) ----------
+   Trang Claim nhúng trang này trong khung ẩn và gọi: setParams → run(files) → state() → makeWb(). */
+window.BocTach={
+  setParams(o){for(const [k,v] of Object.entries(o||{})){const e=$('#'+k);if(e&&v!=null)e.value=v}onParam()},
+  params:()=>P(),
+  async run(files){await handle(files);return this.state()},
+  state:()=>({rows:ROWS.map(r=>({t:r.t,A:r.A,B:r.B,C:r.C,D:r.D,E:r.E,div:r.div,J:r.J,K:r.K,Jv:r.Jv,L:r.L,N:r.N})),
+    cv:ROWS.filter(r=>r.t==='cv').map(c=>({A:c.A,C:c.C,D:c.D,K:c.K,mucs:c.mucs.map(m=>({C:m.C,N:m.N,K:m.K/c.div}))})),
+    warn:WARN.map(w=>({lv:w.lv,l:w.l,m:w.m})),kpi:{...KPI},layers:LAYERS.map(s=>({l:s.l,k:s.c.k,n:s.n})),files:FILES.map(f=>f.name)}),
+  makeWb,
+  onLog:null
 };
 onParam();
 }

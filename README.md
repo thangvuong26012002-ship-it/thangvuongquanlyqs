@@ -94,3 +94,7 @@ Layer con dạng `<layer>.1` được tính gộp (bản vẽ tầng 2 có `0AL-
 ## Skill (`skills/qs-dbkl-central-333a/`)
 
 Quy tắc bóc và viết diễn giải theo mẫu sheet DBKL của hồ sơ thanh toán HĐ 333A: bố cục cột, ba cấp dòng, cách ghi diễn giải, công thức theo cote, ký hiệu bản vẽ và BBNT, sheet thép.
+
+## Văn phòng khối lượng (trang Claim, tab Sơ đồ Agent)
+
+Thả bản vẽ DWG vào "Hộp thư đến": hồ sơ tự đi qua Kỹ sư KL → Agent đọc bản vẽ, đo bóc (dùng trang Bóc tách chạy ngầm), khớp BOQ hợp đồng → Kỹ sư KL duyệt (sửa được mã BOQ) → đối chiếu BBNT → Trưởng QS duyệt → lũy kế, kiểm soát vượt HĐ, áp đơn giá, VAT / thu hồi tạm ứng / giữ lại → TVGS duyệt → lập Excel (DBKL + KLHT kỳ này + Đề nghị TT) → CĐT duyệt. Mỗi bàn duyệt có nút ✓ Duyệt / ↺ Trả lại; danh sách hồ sơ lưu trong trình duyệt.
