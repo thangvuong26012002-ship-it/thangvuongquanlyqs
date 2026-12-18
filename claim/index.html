@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Agent Claim</title>
+<title>Khối lượng & Claim</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -29,6 +29,7 @@ nav button{background:none;border:0;padding:8px 14px;border-radius:8px;color:var
 nav button[aria-selected=true]{background:linear-gradient(135deg,#0e7490,#2563eb);color:#fff;box-shadow:0 0 14px #22d3ee44}
 .blk{display:flex;gap:4px}.blk button{border:1px solid var(--ln);background:var(--p1);border-radius:8px;padding:6px 12px;min-height:38px;font-weight:600;color:var(--mu)}.blk button[aria-pressed=true]{border-color:var(--vi);color:#fff;box-shadow:0 0 12px #a78bfa55}
 .stats{display:flex;gap:8px;margin-left:auto}
+header a.back{text-decoration:none;color:var(--mu);border:1px solid var(--ln);border-radius:8px;width:34px;height:34px;display:grid;place-items:center;font-size:16px}header a.back:hover{color:#fff;border-color:var(--cy)}
 .stat{border:1px solid var(--ln);background:var(--p1);border-radius:10px;padding:6px 14px;text-align:center;min-width:76px}
 .stat b{display:block;font-size:20px;color:var(--cy);line-height:1.2}
 .stat span{font-size:11px;color:var(--mu)}
@@ -143,6 +144,7 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
 .oft td:nth-child(2){max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn.sm{min-height:26px;padding:2px 9px;font-size:11.5px;margin-left:4px}
 .chip{font-size:11px;border:1px solid var(--ln);border-radius:6px;padding:1px 7px;white-space:nowrap}.chip.run{color:var(--cy);border-color:var(--cy)}.chip.wait{color:var(--am);border-color:var(--am)}.chip.ok{color:var(--gr);border-color:var(--gr)}.chip.no{color:var(--rd);border-color:var(--rd)}
+.stale{display:block;color:var(--am);font-size:10.5px;margin-top:2px}.wl{margin:4px 0 12px;padding-left:16px;font-size:12px;color:var(--ink)}.wl li{margin:3px 0}.wl b{color:var(--rd);font-weight:600}
 .nd .inbox{position:absolute;top:6px;right:8px;font-size:11px;color:var(--am);font-weight:700}
 #lvRes select{width:100%;margin-top:4px;font-size:12px;min-height:30px;background:var(--p1);color:var(--ink);border:1px solid var(--ln);border-radius:6px}
 #lvRes table{width:100%;font-size:12.5px;margin:4px 0 14px}#lvRes td{padding:5px 6px;border-bottom:1px solid var(--ln)}#lvRes td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
@@ -151,10 +153,11 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
 @media(max-width:800px){.grid{grid-template-columns:1fr}aside{border-right:0}.right{grid-template-columns:1fr}.r5{grid-template-columns:repeat(2,minmax(0,1fr))}.r4{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{margin-left:0}.st+.st::before{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
 </head>
 <body>
 <header>
+  <a class="back" href="../" title="Về trang Quản lý chi phí">←</a>
   <div class="brand">
     <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg></div>
     <div><h1>KHỐI LƯỢNG & CLAIM</h1><small class="mono" id="sub"></small></div>
@@ -169,9 +172,9 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
   </nav>
   <div class="live" id="liveBar"><i></i><b>TRỰC TIẾP</b><span id="lvT"></span></div>
   <div class="stats">
-    <div class="stat"><b>10</b><span>AI agent</span></div>
-    <div class="stat"><b id="sMsg">37</b><span>Giao tiếp</span></div>
-    <div class="stat"><b id="sDone">0/6</b><span>Nghiệp vụ</span></div>
+    <div class="stat"><b id="sHs">0</b><span>Hồ sơ đợt</span></div>
+    <div class="stat"><b id="sWait">0</b><span>Chờ duyệt</span></div>
+    <div class="stat"><b id="sOk">0</b><span>Đã duyệt</span></div>
   </div>
 </header>
 
@@ -228,6 +231,7 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
           <label class="drop ofDrop" id="ofDrop" title="Kéo thả bản vẽ DWG vào đây hoặc bấm để chọn">📥 Thả bản vẽ DWG hoặc <u>chọn file</u><input type="file" id="ofIn" accept=".dwg" multiple></label>
           <label class="ofF">Đợt<input data-o="pDot" type="number" value="10" id="ofDot"></label>
           <label class="ofF ofB">BBNT<input data-o="pBBNT" placeholder="mã BBNT, trống = chưa NT"></label>
+          <button class="btn sm" id="ofTotal" disabled title="Gộp mọi hồ sơ đã được CĐT duyệt của đợt này thành một file">⬇ Hồ sơ tổng đợt</button>
           <span class="ofHint" title="Block, tầng, số tầng, cote sàn và dày sàn tự đọc từ bản vẽ (tên file, tiêu đề, bảng cao độ) theo cách ghi trong HSTT đợt 9. Sai thì sửa trên trang Bóc tách rồi bấm Chạy lại.">ⓘ Block, tầng, cao độ tự đọc từ bản vẽ</span>
         </div>
         <div id="ofPar" hidden></div>
@@ -243,11 +247,11 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
         <div class="row r5" id="ais"></div>
       </div>
       <div class="ctl">
-        <button class="btn pri" id="run">▶ Chạy nghiệp vụ</button>
+        <button class="btn pri" id="run" hidden>▶ Chạy nghiệp vụ</button>
         <button class="btn ok" id="ok" disabled>✓ Phê duyệt</button>
         <button class="btn no" id="no" disabled>↺ Trả lại</button>
-        <button class="btn" id="all">Chạy cả 6 luồng</button>
-        <button class="btn" id="reset">Đặt lại</button>
+        <button class="btn" id="all" hidden>Chạy cả 6 luồng</button>
+        <button class="btn" id="reset" hidden>Đặt lại</button><span class="note" style="align-self:center">Hai nút này dùng cho hồ sơ đang chờ duyệt (cũng có trên dòng hồ sơ). Bấm một nghiệp vụ bên trái để xem các bước của nó.</span>
       </div>
     </div>
 
@@ -328,7 +332,7 @@ NV.forEach(v=>{v.p=0;v.done=false});
 let LIVE=null,cur=2,busy=false,waitFn=null,msgs=37,doneSet=new Set(),OFSEQ=null;
 
 const now=()=>new Date().toLocaleTimeString('vi-VN',{hour12:false});
-function log(t,k=''){const d=document.createElement('div');d.innerHTML=`<time>[${now()}]</time><span class="${k}">${esc(t)}</span>`;$('#log').appendChild(d);$('#log').scrollTop=1e9;msgs++;$('#sMsg').textContent=msgs}
+function log(t,k=''){const d=document.createElement('div');d.innerHTML=`<time>[${now()}]</time><span class="${k}">${esc(t)}</span>`;$('#log').appendChild(d);$('#log').scrollTop=1e9;msgs++}
 
 function rel(){return new Set(NV[cur].s.map(x=>x[0]))}
 function node(x){return `<div class="nd" id="n-${x.id}"><div class="t"><div class="av">${x.ic}</div><div><b>${esc(x.n)}</b><small>${esc(x.p)}</small><span class="id">${x.c}</span></div></div><span class="s">Sẵn sàng</span></div>`}
@@ -336,9 +340,9 @@ function node(x){return `<div class="nd" id="n-${x.id}"><div class="t"><div clas
 function renderNV(){
  $('#nvList').innerHTML=NV.map((v,i)=>{const ag=new Set(v.s.filter(x=>x[0][0]=='A').map(x=>x[0])).size,ap=v.s.some(x=>x[2]);
  return `<button class="nv" data-i="${i}" aria-pressed="${i==cur}"><span class="ic">${v.ic}</span><span><b>${esc(v.n)} ${v.done?'<span class="ok">✓</span>':''}</b><small>${v.c} – ${esc(v.d)}</small><span class="tags"><span class="tag">${v.s.length} bước</span><span class="tag">${ag} agent</span><span class="tag">1 hồ sơ</span>${ap?'<span class="tag ap">1 duyệt</span>':''}</span></span><span class="bar"><i style="width:${v.p}%;background:${v.col}"></i></span></button>`}).join('');
- $('#sDone').textContent=doneSet.size+'/6';
+
 }
-function renderFlow(){FLOW=flowOf(blk);$('#sub').textContent=`HĐ 333A/2025 · SUNSET TOWN BLOCK 4.6, 4.7 · ĐỢT ${dot}`;$('#blk').innerHTML=Object.keys(BLK).map(k=>`<button data-b="${k}" aria-pressed="${k==blk}">${k=='all'?'Tất cả':'Block '+k}</button>`).join('');$('#flow').innerHTML=FLOW.map((f,i)=>`<div class="st ${i==NV[cur].st?'on':''}"><b>${f[0]}</b><small>${f[1]}</small><div class="v">${f[2]}</div></div>`).join('')}
+function renderFlow(){FLOW=ofFlow()||flowOf(blk);$('#sub').textContent=`HĐ 333A/2025 · SUNSET TOWN BLOCK 4.6, 4.7 · ĐỢT ${curDot()} · nền ${String(UPN).split(' — ')[0]}`;$('#blk').innerHTML=Object.keys(BLK).map(k=>`<button data-b="${k}" aria-pressed="${k==blk}">${k=='all'?'Tất cả':'Block '+k}</button>`).join('');$('#flow').innerHTML=FLOW.map((f,i)=>`<div class="st ${i==NV[cur].st?'on':''}"><b>${f[0]}</b><small>${f[1]}</small><div class="v">${f[2]}</div></div>`).join('')}
 function renderSteps(state=[]){
  const v=NV[cur];$('#curCode').textContent=v.c;
  $('#steps').innerHTML=v.s.map((s,i)=>`<li class="${state[i]||(v.done?'done':'')}"><span class="n">${i+1}</span><div><b>${esc(byId[s[0]].n)}${s[2]?' · phê duyệt':''}</b><p>${esc(s[1])}</p></div></li>`).join('');
@@ -395,7 +399,7 @@ $('#nvList').addEventListener('click',e=>{const b=e.target.closest('.nv');if(b)s
 $('#run').onclick=async()=>{if(busy)return;busy=true;$('#run').disabled=$('#all').disabled=true;await run(cur);busy=false;$('#run').disabled=$('#all').disabled=false};
 $('#all').onclick=async()=>{if(busy)return;busy=true;$('#run').disabled=$('#all').disabled=true;for(let i=0;i<NV.length;i++)if(!NV[i].done)await run(i);busy=false;$('#run').disabled=$('#all').disabled=false;log('■ Hoàn tất toàn bộ 6/6 nghiệp vụ','g')};
 $('#ok').onclick=()=>waitFn&&waitFn(true);$('#no').onclick=()=>waitFn&&waitFn(false);
-$('#reset').onclick=()=>{if(busy)return;NV.forEach(v=>{v.p=0;v.done=false});doneSet.clear();$('#log').innerHTML='';log('Hệ thống sẵn sàng · 10 agent trực tuyến','a');select(cur)};
+$('#reset').onclick=()=>{if(busy)return;NV.forEach(v=>{v.p=0;v.done=false});doneSet.clear();$('#log').innerHTML='';log('Văn phòng khối lượng sẵn sàng · thả bản vẽ vào Hộp thư đến','a');select(cur)};
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x==b));
@@ -453,7 +457,7 @@ const DOCS=[['🧾','HỒ SƠ THANH TOÁN ĐỢT 9','GTTT, KLHT, THKL, DBKL-KC/H
 $('#docs').innerHTML=DOCS.map(d=>`<div class="card"><div style="font-size:22px">${d[0]}</div><b>${d[1]}</b><div class="note" style="margin:4px 0 0">${d[2]}</div></div>`).join('');
 
 setInterval(()=>$('#clock').textContent=now(),1000);
-log('Hệ thống sẵn sàng · 10 agent trực tuyến','a');log('Nạp HSTT đợt 9 · HĐ 333A · '+UP.length+' công việc','g');
+log('Văn phòng khối lượng sẵn sàng · thả bản vẽ vào Hộp thư đến','a');log('Nạp HSTT đợt 9 · HĐ 333A · '+UP.length+' công việc','g');
 /* ===== Nhập dữ liệu ===== */
 const SL=[['bv','📐','Bản vẽ shop',1,'DWG / DXF / PDF'],['boq','📘','BOQ hợp đồng',1,'Excel khối lượng, đơn giá HĐ'],['nt','✅','Biên bản nghiệm thu',1,'BBNT trong kỳ'],['lk','➕','Lũy kế đợt trước',0,'Bắt buộc từ đợt 2'],['mau','📄','Mẫu bảng tính',1,'Mẫu Excel của bạn'],['kl','📏','Khối lượng đã bóc',0,'Nếu đã có sẵn'],['khac','🗂️','Khác',0,'RFI, thay đổi thiết kế…']];
 const SN=Object.fromEntries(SL.map(x=>[x[0],x[2]]));
@@ -541,11 +545,22 @@ function renderLive(d){LIVE=d;const b=$('#liveBar');b.classList.add('show');b.cl
  $('#steps').innerHTML=(d.steps||[]).map((x,i)=>`<li class="${OKS.has(x.s)?x.s:''}"><span class="n">${i+1}</span><div><b>${esc((byId[x.who]||{n:x.who}).n)}</b><p>${esc(x.t)}</p></div></li>`).join('');
  $('#lvRes').innerHTML=Array.isArray(d.result)&&d.result.length?`<p class="h"><span style="color:var(--gr)">KẾT QUẢ</span></p><table>${d.result.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`:'';
  const lg=$('#log');lg.innerHTML=(d.logs||[]).map(l=>`<div><time>[${esc(l.t)}]</time><span class="${['a','g','w','r'].includes(l.k)?l.k:''}">${esc(l.m)}</span></div>`).join('');lg.scrollTop=1e9;
- if(Array.isArray(d.logs)){$('#sMsg').textContent=String(37+d.logs.length)}
+ 
  wires()}
 (async()=>{try{if(!window.claude||!claude.use)return;const db=await claude.use('db');if(!db)return;
  const tm=setTimeout(()=>{},10000);
  db.doc('live/run').onSnapshot(sn=>{clearTimeout(tm);if(sn.exists)renderLive(sn.data())},()=>clearTimeout(tm))}catch(e){}})();
+
+function curDot(){try{return +(document.querySelector('.ofBar [data-o=pDot]')||{}).value||+F.dot||10}catch(e){return 10}}
+/* Lũy kế trước của đợt N = lũy kế HSTT nền (đợt 9) + các hồ sơ đã được CĐT duyệt ở các đợt sau nền và trước N */
+function baseLK(c,dot){try{const x=UP.find(u=>u.c===c);let v=x?(x.tr||0)+(x.ky||0):0;OF.list.forEach(d=>{if(d.status==='xong'&&+d.p.pDot<dot&&+d.p.pDot>9)(d.rows||[]).forEach(r=>{if(r.c===c)v+=r.ky})});return v}catch(e){return 0}}
+function dotSum(dot){const ok=OF.list.filter(d=>+d.p.pDot===dot&&d.status==='xong'),g=new Map();ok.forEach(d=>(d.rows||[]).forEach(r=>g.set(r.c,(g.get(r.c)||0)+r.ky)));
+  const rows=[...g.entries()].map(([c,ky])=>{const x=UP.find(u=>u.c===c)||{n:c,u:'',hd:0,g:0};const tr=baseLK(c,dot),lk=tr+ky;const kyTT=PAR.ps&&lk>x.hd?Math.max(0,x.hd-tr):ky;
+    return{c,n:x.n,u:x.u,hd:x.hd,g:x.g,tr,ky,kyTT,lk,tt:kyTT*x.g,src:ok.filter(d=>(d.rows||[]).some(r=>r.c===c)).map(d=>d.id).join(', ')}});
+  const ky=rows.reduce((a,r)=>a+r.tt,0),vat=ky*PAR.vat/100,ta=(ky+vat)*PAR.ta/100,bh=(ky+vat)*PAR.bh/100;return{ok,rows,tong:{ky,vat,ta,bh,dn:ky+vat-ta-bh}}}
+function ofFlow(){try{const dot=curDot(),all=OF.list.filter(d=>+d.p.pDot===dot);if(!all.length)return null;const S=dotSum(dot);
+  return [['Hồ sơ bản vẽ',`Đợt ${dot} · Hộp thư đến`,all.length+' hồ sơ'],['Đang xử lý / chờ duyệt','Chưa qua CĐT',all.filter(d=>d.status!=='xong').length+' hồ sơ'],['Đã duyệt CĐT','Tính vào đợt',S.ok.length+' hồ sơ'],
+    ['Hạng mục có KL kỳ này','Gộp các hồ sơ đã duyệt',S.rows.length+' công việc'],['Giá trị kỳ này','KL × đơn giá HĐ',fm(S.tong.ky)+' đ'],['Đề nghị thanh toán',`VAT ${PAR.vat}%, trừ TƯ ${PAR.ta}%, giữ ${PAR.bh}%`,fm(S.tong.dn)+' đ']]}catch(e){return null}}
 
 /* ===== VĂN PHÒNG: hồ sơ thật chạy qua từng bộ phận =====
    Bản vẽ thả vào → Bóc tách (khung ẩn ../boc-tach) đọc DWG, đo bóc → khớp BOQ HĐ → duyệt từng cấp → Excel. */
@@ -584,12 +599,14 @@ function matchBOQ(cv,p){
     if(/^I\./.test(x.c)&&!ham)sc-=.3;if(/^II\./.test(x.c)&&ham)sc-=.3;
     if(!best||sc>best.sc){second=best;best={x,sc}}else if(!second||sc>second.sc)second={x,sc}}
   if(!best||best.sc<.45)return{code:'',sc:best?best.sc:0,why:cand.length?'Không có hạng mục HĐ đủ giống':'HĐ không có hạng mục cùng đơn vị '+cv.D+' cho Block '+blk};
-  return{code:best.x.c,sc:best.sc,why:second&&best.sc-second.sc<.12?'Gần giống cả '+second.x.c+': cần chọn lại nếu sai':''}}
+  const hx=p.coteKnown===false&&/chieu cao/.test(nzv(best.x.n))?'Bản vẽ không ghi chiều cao tầng: kiểm tra ván khuôn ≤4 m hay 4–8 m':'';
+  return{code:best.x.c,sc:best.sc,why:[second&&best.sc-second.sc<.12?'Gần giống cả '+second.x.c+': cần chọn lại nếu sai':'',hx].filter(Boolean).join('; ')}}
 const num0=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
 
 function ofRow(d){const [t,c]=OF_ST[d.status]||['',''];const who=d.holder&&byId[d.holder]?byId[d.holder].n:'';
-  return `<tr data-id="${d.id}"><td class="mono">${d.id}</td><td title="${esc(d.file)}">${esc(d.file)}</td><td>${d.p.pBlock==='?'?'đang đọc…':`B${esc(d.p.pBlock)} · ${/^B/.test(d.p.pTang)?"Hầm ":"T"}${esc(d.p.pTang)}${+d.p.pSoTang>1?' ('+d.p.pSoTang+' tầng)':''} · đợt ${esc(d.p.pDot)}`}</td><td>${esc(who)}</td><td><span class="chip ${c}">${t}</span></td><td class="num">${d.tong?fm(d.tong.dn)+' đ':''}</td><td>${d.status==='duyet'&&waitFn?`<button class="btn ok sm" data-ok="1">✓ Duyệt</button><button class="btn no sm" data-ok="0">↺ Trả lại</button>`:''}${OF.blob[d.id]?`<button class="btn sm" data-dl="${d.id}">⬇ Excel</button>`:''}${OF.files[d.id]&&!OF.running&&d.status!=='xong'?`<button class="btn sm" data-re="${d.id}">↻ Chạy lại</button>`:''}<button class="btn sm" data-see="${d.id}">Xem</button></td></tr>`}
+  return `<tr data-id="${d.id}"><td class="mono">${d.id}</td><td title="${esc(d.file)}">${esc(d.file)}</td><td>${d.p.pBlock==='?'?'đang đọc…':`B${esc(d.p.pBlock)} · ${/^B/.test(d.p.pTang)?"Hầm ":"T"}${esc(d.p.pTang)}${+d.p.pSoTang>1?' ('+d.p.pSoTang+' tầng)':''} · đợt ${esc(d.p.pDot)}`}</td><td>${esc(who)}</td><td><span class="chip ${c}">${t}</span></td><td class="num">${d.tong?fm(d.tong.dn)+' đ':''}</td><td>${d.status==='duyet'&&waitFn?`<button class="btn ok sm" data-ok="1">✓ Duyệt</button><button class="btn no sm" data-ok="0">↺ Trả lại</button>`:''}${OF.blob[d.id]?`<button class="btn sm" data-dl="${d.id}">⬇ Excel</button>`:''}${OF.files[d.id]&&!OF.running&&d.status!=='xong'?`<button class="btn sm" data-re="${d.id}">↻ Chạy lại</button>`:''}<button class="btn sm" data-see="${d.id}">Xem</button>${OF.running&&OF.cur===d.id?'':`<button class="btn sm" data-del="${d.id}" title="Xoá hồ sơ này">✕</button>`}${!OF.files[d.id]&&!['xong','cho','dang','duyet'].includes(d.status)?'<small class="stale">thả lại bản vẽ để chạy lại</small>':''}</td></tr>`}
 function ofRender(){
+  try{const dot=curDot(),L=OF.list.filter(d=>+d.p.pDot===dot);$('#sHs').textContent=L.length;$('#sWait').textContent=L.filter(d=>d.status==='duyet').length;$('#sOk').textContent=L.filter(d=>d.status==='xong').length;$('#ofTotal').disabled=!L.some(d=>d.status==='xong');$('#ofTotal').textContent='⬇ Hồ sơ tổng đợt '+dot;renderFlow()}catch(e){}
   $('#ofList').innerHTML=OF.list.length?`<table class="oft"><thead><tr><th>Mã hồ sơ</th><th>Bản vẽ</th><th>Phạm vi</th><th>Đang ở</th><th>Trạng thái</th><th class="num">Đề nghị TT</th><th></th></tr></thead><tbody>${OF.list.map(ofRow).join('')}</tbody></table>`:'';
   HUM.forEach(h=>{const e=$('#n-'+h.id);if(!e)return;e.querySelector('.inbox')?.remove();const n=OF.list.filter(d=>d.holder===h.id&&(d.status==='duyet'||d.status==='tra')).length;
     if(n){const s=document.createElement('span');s.className='inbox';s.textContent='📥 '+n;e.appendChild(s)}});
@@ -603,7 +620,7 @@ function ofShow(d){
    <table>${m.map((r,i)=>`<tr><td>${esc(r.C)}<br><small style="color:var(--mu)">${r.code?esc(r.code+' · '+(UP.find(x=>x.c===r.code)?.n||'').slice(0,70)):'<span style="color:var(--rd)">chưa khớp BOQ</span>'}${r.why?' · '+esc(r.why):''}</small>
      ${d.status==='duyet'&&d.holder==='H4'?`<br><select data-map="${i}" aria-label="Hạng mục HĐ cho ${esc(r.C)}"><option value="">— Không đưa vào claim —</option>${UP.filter(x=>x.n.startsWith('[B'+d.p.pBlock+']')&&nzv(x.u)===nzv(r.D)).map(x=>`<option value="${x.c}"${x.c===r.code?' selected':''}>${x.c} ${esc(x.n.slice(7,80))}</option>`).join('')}</select>`:''}</td><td>${fmt4(r.K)} ${esc(r.D)}</td></tr>`).join('')}</table>
    ${d.tong?`<table>${[['Giá trị kỳ này',d.tong.ky],['Thuế GTGT',d.tong.vat],['Thu hồi tạm ứng',-d.tong.ta],['Giữ lại',-d.tong.bh],['Đề nghị thanh toán',d.tong.dn]].map(r=>`<tr><td>${r[0]}</td><td>${fm(r[1])} đ</td></tr>`).join('')}</table>`:''}
-   ${(d.res.warn||[]).length?`<p class="note">${d.res.warn.length} cảnh báo từ bóc tách, xem trong file Excel sheet Canh_bao hoặc trang Bóc tách.</p>`:''}`;
+   ${(d.res.warn||[]).length?`<p class="h"><span style="color:var(--rd)">CẦN KIỂM TRA (${d.res.warn.length})</span></p><ul class="wl">${d.res.warn.slice(0,8).map(w=>`<li><b>${esc(w.l)}</b>: ${esc(w.m)}</li>`).join('')}</ul>${d.res.warn.length>8?'<p class="note">Xem đủ trong sheet Canh_bao của file Excel.</p>':''}`:''}`;
 }
 const fmt4=x=>(+x||0).toLocaleString('vi-VN',{maximumFractionDigits:4});
 
@@ -611,7 +628,11 @@ function ofAdd(files){
   const dw=[...files].filter(f=>/\.dwg$/i.test(f.name));
   if(!dw.length){log('Hộp thư: chưa có file .dwg trong mục vừa thả. File Excel khối lượng nạp ở tab "Bảng khối lượng".','w');return}
   const p=ofPar();p.pBlock='?';p.pTang='?';
-  const n=OF.list.filter(d=>d.p.pDot==p.pDot).length+1;
+  const fname=dw.map(f=>f.name).join('; ');
+  const dup=OF.list.find(d=>d.file===fname&&d.p.pDot==p.pDot&&d.status!=='tra'&&d.status!=='loi');
+  if(dup){log(`⚠ Bản vẽ này đã có hồ sơ ${dup.id} ở đợt ${p.pDot} (${OF_ST[dup.status][0].toLowerCase()}). Không tạo hồ sơ mới để tránh tính trùng; muốn làm lại thì xoá ${dup.id} trước.`,'w');return}
+  OF.list=OF.list.filter(d=>!(d.file===fname&&d.p.pDot==p.pDot&&(d.status==='tra'||d.status==='loi')));
+  const n=Math.max(0,...OF.list.filter(d=>d.p.pDot==p.pDot).map(d=>+d.id.split('-')[1]||0))+1;
   const d={id:`HS${p.pDot}-${String(n).padStart(3,'0')}`,file:dw.map(f=>f.name).join('; '),p,at:Date.now(),status:'cho',holder:'H4',note:{}};
   OF.list.unshift(d);OF.files[d.id]=dw;ofSave();ofRender();log(`📥 Hộp thư nhận ${d.id}: ${d.file} → chuyển Kỹ sư khối lượng`,'a');
   OF.queue.push(d.id);ofPump();
@@ -630,7 +651,7 @@ async function ofGate(d,k,state){const [who,txt]=OF_STEPS[k],w=byId[who];
   if(!ok){d.status='tra';d.note[k]='Trả lại';state[k]='';ofSteps(d,state);setNode(who,'','Trả lại');log(`↺ ${w.n} trả lại ${d.id}. Sửa bản vẽ / thông số rồi bấm "↻ Chạy lại".`,'r');return false}
   d.status='dang';d.note[k]='Đã duyệt '+now();log(`✓ ${w.n} đã duyệt ${d.id}`,'g');return true}
 
-async function ofProcess(d){
+async function ofProcess(d){OF.cur=d.id;
   const p=d.p,state=[],seqIds=OF_STEPS.map(s=>s[0]);OFSEQ=seqIds;d.status='dang';d.note={};
   renderBoard();ALL.forEach(x=>{const e=$('#n-'+x.id);e.classList.add('rel');e.classList.remove('done','run','wait')});wires();ofRender();
   log(`── BẮT ĐẦU ${d.id} · ${d.file}`,'a');
@@ -643,20 +664,20 @@ async function ofProcess(d){
       else if(k===1){BT=await bocTach();BT.onLog=(m,c)=>log('   '+m,c);
         BT.setParams({pDot:p.pDot,pBBNT:p.pBBNT});
         st=await BT.run(OF.files[d.id]);if(!st.files.length)throw new Error('Không đọc được bản vẽ');
-        const bp=BT.params(),dt=BT.detected();Object.assign(p,{pBlock:bp.pBlock,pTang:bp.pTang,pSoTang:bp.pSoTang,pCoteDuoi:bp.pCoteDuoi,pCoteTren:bp.pCoteTren,pDaySan:bp.pDaySan});ofRender();
-        d.note[k]=`Block ${p.pBlock} (${dt.src.block||'không thấy, giữ số cũ'}), tầng ${p.pTang} (${dt.src.tang||'không thấy, giữ số cũ'}), cote ${p.pCoteDuoi}→${p.pCoteTren}, dày sàn ${p.pDaySan} (${dt.src.cote||'theo layer / số cũ'}); ${st.layers.filter(l=>l.k!=='bo').length} layer đem bóc`;
+        const bp=BT.params(),dt=BT.detected();p.coteKnown=!!dt.src.cote;Object.assign(p,{pBlock:bp.pBlock,pTang:bp.pTang,pSoTang:bp.pSoTang,pCoteDuoi:bp.pCoteDuoi,pCoteTren:bp.pCoteTren,pDaySan:bp.pDaySan});ofRender();
+        d.note[k]=`Block ${p.pBlock} (${dt.src.block||'không thấy, giữ số cũ'}), tầng ${p.pTang} (${dt.src.tang||'không thấy, giữ số cũ'}), ${dt.src.cote?`cote ${p.pCoteDuoi}→${p.pCoteTren}, dày sàn ${p.pDaySan} (${dt.src.cote})`:`bản vẽ không ghi cao độ tầng, dày sàn ${p.pDaySan} theo layer`}; ${st.layers.filter(l=>l.k!=='bo').length} layer đem bóc`;
         if(!dt.src.block||!dt.src.tang)log('   ⚠ Không đọc được block hoặc tầng trong bản vẽ: kiểm tra ở bàn Kỹ sư KL','w')}
       else if(k===2){if(!st.cv.length){d.note[k]='Không có công việc nào: bản vẽ chưa có layer 0AL- hoặc chưa chọn loại layer';throw new Error('Bản vẽ không ra khối lượng. Mở trang Bóc tách, chọn loại layer ở tab "Theo layer" rồi chạy lại.')}
         st.cv.forEach(c=>log(`   ${c.C}: ${fmt4(c.K)} ${c.D}`));d.note[k]=`${st.cv.length} công việc, ${st.warn.filter(w=>w.lv==='r').length} cảnh báo cần kiểm tra`}
-      else if(k===3){map=st.cv.map(c=>({C:c.C,D:c.D,K:c.K,mucs:c.mucs,...matchBOQ(c,p)}));d.res={map,warn:st.warn};
+      else if(k===3){map=st.cv.map(c=>({C:c.C,D:c.D,K:c.K,...matchBOQ(c,p)}));d.res={map,warn:st.warn.filter(w=>w.lv==='r').slice(0,20)};
         map.forEach(r=>log(`   ${r.code?'✓':'✗'} ${r.C} → ${r.code||r.why}`,r.code?'':'w'));d.note[k]=`${map.filter(r=>r.code).length}/${map.length} công việc khớp BOQ`;ofShow(d)}
       else if(k===5){const thieu=!p.pBBNT;map.forEach(r=>r.nt=!thieu);
         d.note[k]=thieu?'Chưa ghi mã BBNT: không tính vào kỳ này':`Theo BBNT ${p.pBBNT}`;if(thieu)log('   ⚠ Chưa có mã BBNT: khối lượng chưa nghiệm thu, loại khỏi kỳ này','w')}
       else if(k===7){const g=new Map();map.filter(r=>r.code&&r.nt).forEach(r=>g.set(r.code,(g.get(r.code)||0)+r.K));
-        rows=[...g.entries()].map(([c,ky])=>{const x=UP.find(u=>u.c===c);const tr=(x.tr||0)+(x.ky||0);return{c,n:x.n,u:x.u,hd:x.hd,g:x.g,tr,ky,lk:tr+ky,pc:x.hd?(tr+ky)/x.hd*100:0,src:map.filter(r=>r.code===c).map(r=>r.C).join('; ')}});
+        rows=[...g.entries()].map(([c,ky])=>{const x=UP.find(u=>u.c===c);const tr=baseLK(c,+p.pDot);return{c,n:x.n,u:x.u,hd:x.hd,g:x.g,tr,ky,lk:tr+ky,pc:x.hd?(tr+ky)/x.hd*100:0,src:map.filter(r=>r.code===c).map(r=>r.C).join('; ')}});
         d.note[k]=`${rows.length} hạng mục HĐ có khối lượng kỳ này`}
       else if(k===8){const v=rows.filter(r=>r.pc>100);v.forEach(r=>log(`   ⚠ ${r.c} lũy kế ${r.pc.toFixed(1)}% KL hợp đồng`,'w'));d.note[k]=v.length?`${v.length} hạng mục vượt HĐ${PAR.ps?', tách phần vượt sang phát sinh':''}`:'Không hạng mục nào vượt HĐ'}
-      else if(k===9){rows.forEach(r=>{r.kyTT=PAR.ps&&r.lk>r.hd?Math.max(0,r.hd-r.tr):r.ky;r.tt=r.kyTT*r.g});const ky=rows.reduce((a,r)=>a+r.tt,0);d.tong={ky};d.note[k]=fm(ky)+' đ trước thuế'}
+      else if(k===9){rows.forEach(r=>{r.kyTT=PAR.ps&&r.lk>r.hd?Math.max(0,r.hd-r.tr):r.ky;r.tt=r.kyTT*r.g});const ky=rows.reduce((a,r)=>a+r.tt,0);d.tong={ky};d.rows=rows.map(r=>({c:r.c,ky:r.ky,src:r.src}));d.note[k]=fm(ky)+' đ trước thuế'}
       else if(k===10){const t=d.tong;t.vat=t.ky*PAR.vat/100;t.ta=(t.ky+t.vat)*PAR.ta/100;t.bh=(t.ky+t.vat)*PAR.bh/100;t.dn=t.ky+t.vat-t.ta-t.bh;d.note[k]=`Đề nghị ${fm(t.dn)} đ (VAT ${PAR.vat}%, thu hồi ${PAR.ta}%, giữ lại ${PAR.bh}%)`;ofShow(d)}
       else if(k===12){const {wb,name}=await BT.makeWb();ofSheets(wb,d,rows);d._wb=wb;d.xname=name.replace(/^DBKL/,'HSTT_'+d.id);d.note[k]='Sheet DBKL, cốt thép, KLHT kỳ này, đề nghị thanh toán'}
       else if(k===13){const buf=await d._wb.xlsx.writeBuffer();delete d._wb;OF.blob[d.id]=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));d.note[k]=d.xname;log(`   📎 ${d.xname} sẵn sàng: bấm "⬇ Excel" ở dòng ${d.id}`,'g')}
@@ -689,16 +710,25 @@ function ofSheets(wb,d,rows){
   wb.worksheets.forEach((w,i)=>w.orderNo=i);
 }
 
+$('#ofTotal').onclick=async()=>{const dot=curDot(),S=dotSum(dot);if(!S.ok.length)return;
+  try{await bocTach();const EX=$('#bocFrame').contentWindow.ExcelJS;const wb=new EX.Workbook();wb.calcProperties.fullCalcOnLoad=true;
+    const d={id:'TONG-DOT'+dot,p:{pBlock:[...new Set(S.ok.map(x=>x.p.pBlock))].join(', '),pTang:S.ok.length+' hồ sơ',pDot:dot},tong:S.tong,note:{}};
+    ofSheets(wb,d,S.rows);const ws=wb.getWorksheet('De_nghi_TT');ws.addRow([]);ws.addRow(['Các hồ sơ gộp vào đợt:']).font={name:'Arial',bold:true};
+    S.ok.forEach(x=>ws.addRow([x.id+' · '+x.file,`B${x.p.pBlock} tầng ${x.p.pTang}`,fm(x.tong?.dn||0)+' đ (khi duyệt riêng)']).font={name:'Arial',size:10});
+    const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`HSTT_TONG_dot${dot}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+    log(`⬇ Hồ sơ tổng đợt ${dot}: ${S.ok.length} hồ sơ, ${S.rows.length} hạng mục, đề nghị ${fm(S.tong.dn)} đ`,'g')}catch(e){log('✗ '+e.message,'r')}};
 $('#ofIn').onchange=e=>{ofAdd(e.target.files);e.target.value=''};
 const ofDrop=$('#ofDrop');['dragenter','dragover'].forEach(t=>ofDrop.addEventListener(t,e=>{e.preventDefault();ofDrop.classList.add('over')}));
 ['dragleave','drop'].forEach(t=>ofDrop.addEventListener(t,e=>{e.preventDefault();ofDrop.classList.remove('over')}));
 ofDrop.addEventListener('drop',e=>ofAdd(e.dataTransfer.files));
 $('#ofList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ok){waitFn&&waitFn(b.dataset.ok==='1');return}
+  if(b.dataset.del){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Xoá?';b.classList.add('no');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='✕';b.classList.remove('no')}},3000);return}
+    const id=b.dataset.del;OF.list=OF.list.filter(x=>x.id!==id);OF.queue=OF.queue.filter(x=>x!==id);delete OF.files[id];if(OF.blob[id])URL.revokeObjectURL(OF.blob[id]);delete OF.blob[id];ofSave();ofRender();renderFlow();log(`✕ Đã xoá hồ sơ ${id}`);return}
   if(b.dataset.dl){const d=OF.list.find(x=>x.id===b.dataset.dl);const a=document.createElement('a');a.href=OF.blob[d.id];a.download=d.xname||d.id+'.xlsx';document.body.appendChild(a);a.click();a.remove();log(`⬇ Tải ${a.download}`,'g')}
   else if(b.dataset.re){OF.queue.push(b.dataset.re);ofPump()}
   else if(b.dataset.see){const d=OF.list.find(x=>x.id===b.dataset.see);const s=[];OF_STEPS.forEach((x,i)=>{if(d.note&&d.note[i])s[i]=d.status==='tra'&&d.note[i]==='Trả lại'?'':'done'});ofSteps(d,s);ofShow(d)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('#lvRes select[data-map]')){const d=OF.list.find(x=>x.status==='duyet'&&x.holder==='H4');if(!d)return;const r=d.res.map[+t.dataset.map];r.code=t.value;r.why=t.value?'Kỹ sư KL chọn':'';log(`✎ ${d.id}: ${r.C} → ${t.value||'không đưa vào claim'}`);ofShow(d)}
-  if(t.closest('.ofBar'))try{const bt=JSON.parse(localStorage.getItem('bocTach')||'{}');Object.assign(bt,ofPar());localStorage.setItem('bocTach',JSON.stringify(bt))}catch(_){}});
+  if(t.closest('.ofBar'))ofRender();if(t.closest('.ofBar'))try{const bt=JSON.parse(localStorage.getItem('bocTach')||'{}');Object.assign(bt,ofPar());localStorage.setItem('bocTach',JSON.stringify(bt))}catch(_){}});
 ofRender();
 select(cur);
 }
