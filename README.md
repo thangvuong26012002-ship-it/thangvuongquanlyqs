@@ -98,3 +98,7 @@ Quy tắc bóc và viết diễn giải theo mẫu sheet DBKL của hồ sơ tha
 ## Văn phòng khối lượng (trang Claim, tab Sơ đồ Agent)
 
 Thả bản vẽ DWG vào "Hộp thư đến": hồ sơ tự đi qua Kỹ sư KL → Agent đọc bản vẽ, đo bóc (dùng trang Bóc tách chạy ngầm), khớp BOQ hợp đồng → Kỹ sư KL duyệt (sửa được mã BOQ) → đối chiếu BBNT → Trưởng QS duyệt → lũy kế, kiểm soát vượt HĐ, áp đơn giá, VAT / thu hồi tạm ứng / giữ lại → TVGS duyệt → lập Excel (DBKL + KLHT kỳ này + Đề nghị TT) → CĐT duyệt. Mỗi bàn duyệt có nút ✓ Duyệt / ↺ Trả lại; danh sách hồ sơ lưu trong trình duyệt.
+
+## Máy chủ Google (dùng chung cả phòng)
+
+Thư mục `google/`: `Code.gs` (Apps Script gắn vào Google Sheet: đăng nhập Google, phân quyền theo vai trò, nhật ký duyệt, email báo, lưu Excel vào Drive) và `HUONG-DAN.md` (các bước cài). Trang Claim đọc địa chỉ máy chủ trong `claim/config.js`; để trống thì trang chạy một máy như trước.
