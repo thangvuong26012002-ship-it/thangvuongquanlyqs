@@ -134,6 +134,8 @@ pre.req{white-space:pre-wrap;background:#060a12;border:1px solid var(--ln);borde
 @keyframes pl{50%{opacity:.35}}
 
 .office{margin-bottom:12px;padding:10px 12px}
+.ofBar #ofKhoanh{width:16px;height:16px;min-height:0;padding:0;margin:0 6px 0 0;accent-color:#22d3ee;vertical-align:middle;flex:none}
+.ofBar label.ofK{display:inline-flex;align-items:center;white-space:nowrap;cursor:pointer}
 .pickOv{position:fixed;inset:3vh 3vw;width:94vw;height:94vh;z-index:60;border:1px solid var(--ln,#1e2a44);border-radius:14px;background:#070b14;box-shadow:0 20px 80px rgba(0,0,0,.6)}
 #pickBg{position:fixed;inset:0;background:rgba(2,4,10,.7);z-index:59}
 .ofBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -249,7 +251,7 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
           <label class="drop ofDrop" id="ofDrop" title="Kéo thả bản vẽ DWG vào đây hoặc bấm để chọn">📥 Thả bản vẽ DWG hoặc <u>chọn file</u><input type="file" id="ofIn" accept=".dwg" multiple></label>
           <label class="ofF">Đợt<input data-o="pDot" type="number" value="10" id="ofDot"></label>
           <label class="ofF ofB">BBNT<input data-o="pBBNT" placeholder="mã BBNT, trống = chưa NT"></label>
-          <label class="ofF" title="Mặc định bóc full trục (cả bản vẽ). Bật khi chỉ làm một phần: bản vẽ hiện ra để khoanh vùng theo trục."><input type="checkbox" id="ofKhoanh"> Khoanh trục</label>
+          <label class="ofF ofK" title="Mặc định bóc full trục (cả bản vẽ). Bật khi chỉ làm một phần: bản vẽ hiện ra để khoanh vùng theo trục."><input type="checkbox" id="ofKhoanh"> Khoanh trục</label>
           <button class="btn sm" id="ofTotal" disabled title="Gộp mọi hồ sơ đã được CĐT duyệt của đợt này thành một file">⬇ Hồ sơ tổng đợt</button>
           <button class="btn sm" id="ofCfgBtn" title="Máy chủ Google, nạp dữ liệu HĐ, chốt đợt">⚙</button>
           <span class="ofHint" title="Thả bản vẽ → các bàn tự bóc cả bản vẽ (full trục); bật Khoanh trục khi chỉ làm một phần →, khớp BOQ, lập hồ sơ. Block, tầng, cao độ tự đọc từ bản vẽ; sai thì sửa trên trang Bóc tách rồi Chạy lại.">ⓘ Thả bản vẽ → tự ra hồ sơ (full trục)</span>
