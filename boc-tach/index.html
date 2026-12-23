@@ -212,13 +212,15 @@ function guess(u){
   if(/BÊ TÔNG/.test(u)&&/\d{2,4}\s*(MM)?\s*$/.test(u))return'btday';
   if(/(^|[^A-ZÀ-Ỹ])(VÁCH|VACH|SHEAR ?WALL)([^A-ZÀ-Ỹ]|$)|TƯỜNG VÂY/.test(u))return'vach';
   if(/TƯỜNG|XÂY/.test(u))return'tuong';
-  if(/(^|[^A-ZÀ-Ỹ])(DẦM|DAM|BEAM|GIẰNG MÓNG)([^A-ZÀ-Ỹ]|$)/.test(u))return'dam';
-  if(/(^|[^A-ZÀ-Ỹ])(SÀN|SAN|SLAB)([^A-ZÀ-Ỹ]|$)/.test(u))return'san';
-  if(/(^|[^A-ZÀ-Ỹ])(CỘT|COT|COLUMN|COL)([^A-ZÀ-Ỹ]|$)/.test(u))return'cot';
+  if(/(^|[^A-ZÀ-Ỹ])(DẦM|DAM|BEAMS?|GIẰNG MÓNG)([^A-ZÀ-Ỹ]|$)/.test(u))return'dam';
+  if(/(^|[^A-ZÀ-Ỹ])(SÀN|SAN|SLABS?)([^A-ZÀ-Ỹ]|$)/.test(u))return'san';
+  if(/(^|[^A-ZÀ-Ỹ])(CỘT|COT|COLUMNS?|COLS?)([^A-ZÀ-Ỹ]|$)/.test(u))return'cot';
+  if(/(^|[^A-ZÀ-Ỹ])(LỖ|LO|OPENING|HOLE|VOID)([^A-ZÀ-Ỹ]|$)/.test(u))return'lomo';
   return'';}
-const CLS={};
+const CLS={};let SHOP=false,WARN_SHOP=false;
+const NOTKC=/DIM|KÍCH THƯỚC|KICH THUOC|TEXT|CHỮ|GHI CHÚ|GHI CHU|NOTE|AXIS|GRID|TRỤC|LƯỚI|LUOI|HATCH|KHUNG|TITLE|FRAME|KÝ HIỆU|KY HIEU|SYMBOL|THÉP|THEP|REBAR|CỐT THÉP|DEFPOINTS|VIEWPORT|TAG|MARK|ELEV|CAO ĐỘ|CAO DO|LEADER|CENTER|TIM/;
 function classify(L){if(CLS[L])return CLS[L];const u=U(L),mark=/^0AL-/.test(u),g=guess(u);
-  let k=MAP[L]&&MAP[L]!=='auto'?MAP[L]:mark?(g||'tudo'):'bo';
+  let k=MAP[L]&&MAP[L]!=='auto'?MAP[L]:mark?(g||'tudo'):(SHOP&&g&&!NOTKC.test(u)?g:'bo');
   const code=u.replace(/^0AL-/,'').trim();
   let c;
   if(k==='botru')c={k,code:(u.match(/TR\s*\d+/)||['TR'])[0].replace(/\s/g,''),ten:'Bổ trụ'};
@@ -341,7 +343,9 @@ const LBL=t=>{const m=String(t).replace(',','.').match(/^\s*([\d.]+)\s*(m2|m²|m
 function build(){
   const p=P(),mode=p.pMode,hx=hExpr(p),soTang=Math.max(1,num(p.pSoTang)||1),hVal=num(p.pCoteTren)-num(p.pDaySan)-num(p.pCoteDuoi);
   for(const k in CLS)delete CLS[k];
-  const G={botru:[],lanhto:[],giang:[],tuong:[],chanco:[],cot:[],vach:[],dam:[],san:[],vksan:[],vkthanh:[],btday:[],truvk:[],lomo:[],tudo:[],dai:[],dien:[],dem:[]};const seen=new Set();let ndup=0;LAYERS=[];WARN=[];
+  SHOP=FILES.length>0&&!FILES.some(F=>F.items.some(it=>/^0AL-/i.test(it.l)));
+  if(SHOP)WARN_SHOP=true;else WARN_SHOP=false;
+  const G={botru:[],lanhto:[],giang:[],tuong:[],chanco:[],cot:[],vach:[],dam:[],san:[],vksan:[],vkthanh:[],btday:[],truvk:[],lomo:[],tudo:[],dai:[],dien:[],dem:[]};const seen=new Set();let ndup=0;LAYERS=[];WARN=[];if(SHOP)WARN.push({lv:'w',l:'',m:'Bản vẽ shop (không có layer 0AL-): tự đoán loại theo tên layer (sàn, dầm, cột, vách, lỗ…). Kiểm tra tab "Theo layer", sửa loại nào sai thì trang nhớ cho lần sau.',h:'',x:'',y:''});
   const layerStat={};
   for(const F of FILES){
     const zs=ZONES.filter(z=>z.f===F.name);let nOut=0;
