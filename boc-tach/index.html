@@ -101,7 +101,7 @@ body.pick #zCv{height:calc(100vh - 235px)}body.pick .zc{margin:0}
     <div class="card">
       <h2><i>1</i>Thông số mục</h2>
       <div class="fm">
-        <label>Block<select id="pBlock"><option>4.7</option><option>4.6</option></select></label>
+        <label>Block<select id="pBlock"><option>4.7</option><option>4.6</option><option>4.5</option></select></label>
         <label>Đợt<input id="pDot" type="number" min="1" value="10"></label>
         <label>Tầng (ghi trong tên mục)<input id="pTang" value="2"></label>
         <label>Số tầng giống nhau (E)<input id="pSoTang" type="number" min="1" value="1"></label>
@@ -615,6 +615,17 @@ function build(){
   if(G.botru.length)WARN.push({lv:'w',l:'Bổ trụ',m:'Mọi bổ trụ đang dùng một chiều cao theo cote tầng (bê tông, ván khuôn, thép dọc). Hồ sơ đợt 9 ghi chiều cao từng vị trí theo dầm phía trên (3,47–3,85 m): sửa cột H ở các dòng có dầm',h:'',x:'',y:''});
   if(THEP.length)WARN.push({lv:'w',l:'Cốt thép',m:'Thép tính theo kích thước trung bình mỗi loại (như sheet DBKL-THÉP LT-BT đợt 9). Kiểm tra số thanh dọc, kiểu đai so với bản vẽ chi tiết lanh tô, bổ trụ',h:'',x:'',y:''});
   if(mode==='gop'&&ROWS.length)WARN.push({lv:'w',l:'Tất cả',m:'Đang gộp cấu kiện cùng kích thước. Hồ sơ thường ghi theo trục (vd "BT TR1 trục 1-2/A-B"): chọn "Mỗi cấu kiện một dòng" để có toạ độ rồi ghi trục',h:'',x:'',y:''});
+  { // bỏ dòng khối lượng = 0 (thiếu tiết diện / chiều cao), không đưa dòng rỗng vào diễn giải
+    const keep=new Set();const bad=[];
+    ROWS.filter(r=>r.t==='muc').forEach(m=>{const k0=m.kids.length;m.kids=m.kids.filter(r=>!(typeof r.Jv==='number'&&Math.abs(r.Jv)<1e-9));
+      if(k0-m.kids.length)bad.push(`${m.C.replace(/^[\d.]+\s*/,'')} (${k0-m.kids.length} dòng)`);
+      m.kids.forEach(r=>keep.add(r));m.J=m.kids.reduce((q,r)=>q+r.Jv,0);m.K=m.kids.reduce((q,r)=>q+r.Jv*r.E,0)*soTang});
+    ROWS.filter(r=>r.t==='cv').forEach(c=>{c.mucs=c.mucs.filter(m=>m.kids.length)});
+    const live=new Set(ROWS.filter(r=>r.t==='cv').flatMap(c=>c.mucs));
+    ROWS=ROWS.filter(r=>r.t==='ct'?keep.has(r):r.t==='muc'?live.has(r):r.t==='cv'?r.mucs.length>0:true);
+    let n=0;ROWS.forEach(r=>{if(r.t==='cv')r.A=++n});
+    if(bad.length)WARN.unshift({lv:'r',l:'Thiếu kích thước',m:`Bỏ các dòng ra khối lượng 0 vì không đọc được tiết diện/chiều cao: ${[...new Set(bad)].join('; ')}. Nhập tiết diện ở mục "Tiết diện / chiều dày theo layer", hoặc ở tab "Theo layer" chọn "Bỏ qua" nếu layer đó là nét nền (xref) không cần bóc.`,h:'',x:'',y:''});
+  }
   ROWS.filter(r=>r.t==='cv').forEach(c=>{c.J=c.mucs.reduce((s,m)=>s+m.J,0)/c.div;c.K=c.mucs.reduce((s,m)=>s+m.K,0)/c.div});
   const sumCV=re=>ROWS.filter(r=>r.t==='cv'&&re.test(r.C)).reduce((s,r)=>s+r.K*r.div,0);
   KPI={bt:sumCV(/^Bê tông/),vk:sumCV(/ván khuôn/i),thep:sumCV(/cốt thép/i),xay:sumCV(/^Xây/),nbt:G.botru.length,nlt:G.lanhto.length,ngt:G.giang.length};
