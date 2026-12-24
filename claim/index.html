@@ -254,7 +254,8 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
           <label class="ofF">Đợt<input data-o="pDot" type="number" value="10" id="ofDot"></label>
           <label class="ofF ofB">BBNT<input data-o="pBBNT" placeholder="mã BBNT, trống = chưa NT"></label>
           <label class="ofF ofK" title="Mặc định bóc full trục (cả bản vẽ). Bật khi chỉ làm một phần: bản vẽ hiện ra để khoanh vùng theo trục."><input type="checkbox" id="ofKhoanh"> Khoanh trục</label>
-          <label class="btn sm" id="tplBtn" title="Chọn file HỒ SƠ THANH TOÁN đợt trước (Excel). File chỉ đọc trong trình duyệt của bạn, không gửi lên đâu.">📂 HSTT đợt trước<input type="file" id="tplIn" accept=".xlsx" hidden></label>
+          <label class="btn sm" id="tplBtn" style="display:none" title="Chọn file HỒ SƠ THANH TOÁN đợt trước (Excel). File chỉ đọc trong trình duyệt của bạn, không gửi lên đâu.">📂 HSTT đợt trước<input type="file" id="tplIn" accept=".xlsx" hidden></label>
+          <button class="btn sm" id="fsDoi" title="Đổi thư mục Thanh toán 333A">📁</button>
           <button class="btn sm" id="ofTotal" title="Lập HỒ SƠ THANH TOÁN đợt này từ file HSTT đợt trước, cộng các hồ sơ bản vẽ đã duyệt">⬇ Lập HSTT đợt</button>
           <span class="ofHint" id="tplInfo" style="color:var(--mu)"></span>
           <button class="btn sm" id="ofCfgBtn" title="Máy chủ Google, nạp dữ liệu HĐ, chốt đợt">⚙</button>
@@ -926,7 +927,7 @@ async function ofProcess(d){OF.cur=d.id;
     const r=await api('submit',{dossier:{id:d.srvId||'',dot:+p.pDot,file:d.file,block:p.pBlock,tang:p.pTang,tong_ky:d.tong?.ky||0,tong_dn:d.tong?.dn||0,data:{p,note:d.note,res:d.res,rows:d.rows,tong:d.tong,ratio:d.ratio}},excel:d._buf?abToB64(d._buf):'',excelName:d.xname||''});
     delete d._buf;const nd=fromSrv(r);if(OF.blob[d.id]){OF.blob[nd.id]=OF.blob[d.id];if(nd.id!==d.id)delete OF.blob[d.id]}OF.files[nd.id]=OF.files[d.id];
     OF.list[OF.list.indexOf(d)]=nd;ofRender();ofShow(nd);log(`✓ Đã nộp ${nd.id} (phiên bản ${nd.phien_ban}) → chờ Trưởng QS. Email đã báo người có vai trò Trưởng QS.`,'g');return}
-  d.status='xong';d.holder='H1';ofRender();ofShow(d);log(`── ${d.id} HOÀN TẤT: CĐT đã duyệt đề nghị ${fm(d.tong?.dn||0)} đ`,'g');
+  d.status='xong';d.holder='H1';ofRender();ofShow(d);log(`── ${d.id} HOÀN TẤT: CĐT đã duyệt đề nghị ${fm(d.tong?.dn||0)} đ`,'g');setTimeout(()=>{const dt=+d.p.pDot||curDot();lapHSTT(dt,dotSum(dt),true)},300);
 }
 function ofSheets(wb,d,rows){
   const A='Arial',thin={style:'thin',color:{argb:'FFBFBFBF'}},bd={top:thin,bottom:thin,left:thin,right:thin};
@@ -951,9 +952,7 @@ function ofSheets(wb,d,rows){
   wb.worksheets.forEach((w,i)=>w.orderNo=i);
 }
 
-$('#ofTotal').onclick=async()=>{const dot=curDot(),S=dotSum(dot);
-  if(TPL.buf){window.__ban=true;try{await hsttFull(dot,S)}catch(e){log('✗ '+e.message,'r')}finally{window.__ban=false}return}
-  log(`📂 Chọn file "HỒ SƠ THANH TOÁN ĐỢT ${dot-1}.xlsx" ở cửa sổ vừa mở, trang tự lập bộ HSTT đợt ${dot} ngay sau khi chọn.`,'w');TPL.auto=true;window.__ban=true;setTimeout(()=>{window.__ban=false},120000);$('#tplIn').click();return;
+$('#ofTotal').onclick=async()=>{const dot=curDot(),S=dotSum(dot);await lapHSTT(dot,S,false);return;
   try{await bocTach();const EX=$('#bocFrame').contentWindow.ExcelJS;const wb=new EX.Workbook();wb.calcProperties.fullCalcOnLoad=true;
     const d={id:'TONG-DOT'+dot,p:{pBlock:[...new Set(S.ok.map(x=>x.p.pBlock))].join(', '),pTang:S.ok.length+' hồ sơ',pDot:dot},tong:S.tong,note:{}};
     ofSheets(wb,d,S.rows);const ws=wb.getWorksheet('De_nghi_TT');ws.addRow([]);ws.addRow(['Các hồ sơ gộp vào đợt:']).font={name:'Arial',bold:true};
@@ -988,12 +987,43 @@ window.__banFn=()=>{try{return OF.list.some(d=>d.status==='dang')}catch(_){retur
 function idb(){return new Promise((ok,no)=>{const q=indexedDB.open('vpkl-hstt',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
 async function tplSave(){try{const db=await idb();await new Promise((ok,no)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put({name:TPL.name,buf:TPL.buf,paid:TPL.paid},'tpl');t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch(e){log('Không lưu được file nền trong trình duyệt: '+e.message,'w')}}
 async function tplLoad(){try{const db=await idb();const v=await new Promise((ok,no)=>{const q=db.transaction('f').objectStore('f').get('tpl');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});if(v)Object.assign(TPL,v)}catch(_){}tplShow()}
-function tplShow(){const e=$('#tplInfo');if(!e)return;e.innerHTML=TPL.buf?`Nền: <b>${esc(TPL.name)}</b> · số duyệt đợt trước <input id="tplPaid" inputmode="numeric" placeholder="trống = tạm số trình" value="${esc(TPL.paid)}" style="width:150px;padding:3px 6px;font-size:12px"> đ`:'Chưa có file HSTT đợt trước'}
+function tplShow(){const e=$('#tplInfo');if(!e)return;try{if(FS.dir)return fsShow()}catch(_){}e.innerHTML=TPL.buf?`Nền: <b>${esc(TPL.name)}</b> · số duyệt đợt trước <input id="tplPaid" inputmode="numeric" placeholder="trống = tạm số trình" value="${esc(TPL.paid)}" style="width:150px;padding:3px 6px;font-size:12px"> đ`:'Chưa có file HSTT đợt trước'}
 document.addEventListener('change',e=>{if(e.target.id==='tplPaid'){TPL.paid=e.target.value.replace(/[^\d]/g,'');tplSave()}});
 $('#tplIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;TPL.name=f.name;TPL.buf=await f.arrayBuffer();await tplSave();tplShow();log(`📂 Đã nhận file nền ${f.name} (${(f.size/1048576).toFixed(1)} MB).`,'g');e.target.value='';
   window.__ban=false;if(TPL.auto){TPL.auto=false;setTimeout(()=>$('#ofTotal').click(),200)}});
 tplLoad();
 function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+/* ---------- Thư mục "Thanh toán 333A" trên máy: chọn MỘT lần, từ đó trang tự lấy file đợt trước và ghi file đợt mới vào thư mục Đợt NN ---------- */
+const FS={ok:'showDirectoryPicker' in window,dir:null};
+async function fsLoad(){try{const db=await idb();FS.dir=await new Promise(ok=>{const q=db.transaction('f').objectStore('f').get('dir');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(_){}fsShow()}
+async function fsSave(){try{const db=await idb();await new Promise(ok=>{const t=db.transaction('f','readwrite');t.objectStore('f').put(FS.dir,'dir');t.oncomplete=ok;t.onerror=ok})}catch(_){}}
+function fsShow(){const e=$('#tplInfo');if(!e)return;if(FS.dir)e.innerHTML=`📁 <b>${esc(FS.dir.name)}</b> · tự lấy file đợt trước, ghi file đợt mới vào thư mục Đợt NN · số duyệt đợt trước <input id="tplPaid" inputmode="numeric" placeholder="trống = tạm số trình" value="${esc(TPL.paid)}" style="width:140px;padding:3px 6px;font-size:12px"> đ`;else tplShow()}
+async function fsPerm(ask){if(!FS.dir)return false;try{if(await FS.dir.queryPermission({mode:'readwrite'})==='granted')return true;if(!ask)return false;return await FS.dir.requestPermission({mode:'readwrite'})==='granted'}catch(_){return false}}
+const nfc=x=>x.normalize('NFC');
+async function fsGoc(){let d=FS.dir,n=0;for await(const [k,h] of d.entries())if(h.kind==='directory'&&/^Đợt\s*\d+$/i.test(nfc(k)))n++;
+  if(n)return d;for await(const [k,h] of d.entries())if(h.kind==='directory'&&/thanh toán 333a/i.test(nfc(k)))return h;return d}
+async function fsTruoc(dot){const g=await fsGoc();let best=null;
+  for await(const [k,h] of g.entries()){if(h.kind!=='directory')continue;const m=nfc(k).match(/^Đợt\s*0*(\d+)$/i);if(!m||+m[1]>=dot)continue;
+    for await(const [f,fh] of h.entries()){const q=nfc(f).match(/^HỒ SƠ THANH TOÁN ĐỢT\s*0*(\d+)\.xlsx$/i);if(fh.kind==='file'&&q&&+q[1]===+m[1]&&(!best||+m[1]>best.n))best={n:+m[1],k,f,fh}}}
+  if(!best)throw new Error(`Không thấy file "HỒ SƠ THANH TOÁN ĐỢT ${dot-1}.xlsx" trong thư mục "Đợt ${String(dot-1).padStart(2,'0')}" của ${FS.dir.name}.`);
+  if(best.n!==dot-1)log(`   ⚠ Không có file đợt ${dot-1}; dùng file đợt ${best.n} làm nền.`,'w');
+  const file=await best.fh.getFile();return{name:`${best.k}\\${best.f}`,buf:await file.arrayBuffer()}}
+async function ghiRa(dot,name,blob){
+  if(FS.dir&&await fsPerm(false)){try{const g=await fsGoc();const sub=await g.getDirectoryHandle(`Đợt ${String(dot).padStart(2,'0')}`,{create:true});
+    let ten=name;try{await sub.getFileHandle(ten);const t=new Date();ten=name.replace('.xlsx',` - web ${String(t.getHours()).padStart(2,'0')}h${String(t.getMinutes()).padStart(2,'0')}.xlsx`)}catch(_){}
+    const fh=await sub.getFileHandle(ten,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();
+    log(`📁 Đã lưu vào máy: ${FS.dir.name}\\Đợt ${String(dot).padStart(2,'0')}\\${ten}`,'g');return}catch(e){log('Không ghi được vào thư mục ('+e.message+'), tải về Downloads thay thế.','w')}}
+  dlBlob(name,blob)}
+async function lapHSTT(dot,S,auto){if(window.__ban)return;window.__ban=true;try{
+  if(FS.ok&&!FS.dir&&!TPL.buf){if(auto){log(`ⓘ Muốn tự ra bộ HSTT đợt ${dot}: bấm "⬇ Lập HSTT đợt ${dot}" một lần để chọn thư mục "Thanh toán 333A".`,'w');return}
+    log('📁 Chọn thư mục "Thanh toán 333A" (thư mục chứa các thư mục Đợt 09, Đợt 10…) rồi bấm "Select Folder", sau đó bấm "Allow"/"Cho phép" để trang đọc và lưu file. Chỉ làm một lần.','w');
+    try{FS.dir=await showDirectoryPicker({id:'tt333a',mode:'readwrite',startIn:'documents'})}catch(_){log('Đã huỷ chọn thư mục.','w');return}await fsSave();fsShow()}
+  if(FS.dir){if(!await fsPerm(!auto)){log(`ⓘ Trình duyệt cần bạn cho phép lại thư mục ${FS.dir.name}: bấm "⬇ Lập HSTT đợt ${dot}" rồi bấm "Allow".`,'w');return}
+    const t=await fsTruoc(dot);TPL.name=t.name;TPL.buf=t.buf}
+  else if(!TPL.buf){log(`📂 Chọn file "HỒ SƠ THANH TOÁN ĐỢT ${dot-1}.xlsx", trang tự lập bộ HSTT đợt ${dot} ngay sau khi chọn.`,'w');TPL.auto=true;window.__ban=false;$('#tplIn').click();return}
+  await hsttFull(dot,S)}catch(e){log('✗ '+e.message,'r')}finally{window.__ban=false}}
+fsLoad();
+$('#fsDoi').onclick=async()=>{if(!FS.ok){$('#tplIn').click();return}try{FS.dir=await showDirectoryPicker({id:'tt333a',mode:'readwrite'});await fsSave();fsShow();log('📁 Đã chọn thư mục '+FS.dir.name,'g')}catch(_){}};
 async function hsttFull(dot,S){
   if(!window.JSZip||!window.HSTT)throw new Error('Không tải được thư viện đọc file Excel (cần mạng), tải lại trang bằng Ctrl+F5.');
   log(`── LẬP HỒ SƠ THANH TOÁN ĐỢT ${dot} từ ${TPL.name}`,'a');
@@ -1002,7 +1032,7 @@ async function hsttFull(dot,S){
   const items=[];for(const d of S.ok){if(!d.dbkl)continue;for(const cv of d.dbkl){const m=(d.res?.map||[]).find(r=>r.C===cv.C);if(!m||!m.code||m.nt===false)continue;items.push({code:m.code,cv,mucs:cv.mucs,from:d.id})}}
   const g=await HSTT.ghiDBKL(b,codes,items,dot);
   b.log.forEach(x=>log('   '+x,/CẦN/.test(x)?'w':''));
-  const out=await b.save();const name=`HỒ SƠ THANH TOÁN ĐỢT ${dot}.xlsx`;dlBlob(name,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const out=await b.save();const name=`HỒ SƠ THANH TOÁN ĐỢT ${dot}.xlsx`;await ghiRa(dot,name,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   log(`⬇ ${name}: ${g.done.length} công việc có mục DBKL mới. Excel tự tính lại khi mở.`,'g');
   log('   Nhắc: số duyệt đợt trước (ô bên cạnh), khấu trừ khác GTTT mục (j), ngày ký ở COVER/GTTT.','w');
 }
