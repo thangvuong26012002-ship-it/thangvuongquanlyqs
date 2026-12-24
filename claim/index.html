@@ -952,8 +952,8 @@ function ofSheets(wb,d,rows){
 }
 
 $('#ofTotal').onclick=async()=>{const dot=curDot(),S=dotSum(dot);
-  if(TPL.buf){try{await hsttFull(dot,S)}catch(e){log('✗ '+e.message,'r')}return}
-  log(`📂 Chọn file "HỒ SƠ THANH TOÁN ĐỢT ${dot-1}.xlsx" ở cửa sổ vừa mở, trang tự lập bộ HSTT đợt ${dot} ngay sau khi chọn.`,'w');TPL.auto=true;$('#tplIn').click();return;
+  if(TPL.buf){window.__ban=true;try{await hsttFull(dot,S)}catch(e){log('✗ '+e.message,'r')}finally{window.__ban=false}return}
+  log(`📂 Chọn file "HỒ SƠ THANH TOÁN ĐỢT ${dot-1}.xlsx" ở cửa sổ vừa mở, trang tự lập bộ HSTT đợt ${dot} ngay sau khi chọn.`,'w');TPL.auto=true;window.__ban=true;setTimeout(()=>{window.__ban=false},120000);$('#tplIn').click();return;
   try{await bocTach();const EX=$('#bocFrame').contentWindow.ExcelJS;const wb=new EX.Workbook();wb.calcProperties.fullCalcOnLoad=true;
     const d={id:'TONG-DOT'+dot,p:{pBlock:[...new Set(S.ok.map(x=>x.p.pBlock))].join(', '),pTang:S.ok.length+' hồ sơ',pDot:dot},tong:S.tong,note:{}};
     ofSheets(wb,d,S.rows);const ws=wb.getWorksheet('De_nghi_TT');ws.addRow([]);ws.addRow(['Các hồ sơ gộp vào đợt:']).font={name:'Arial',bold:true};
@@ -984,13 +984,14 @@ ofRender();
 select(cur);
 /* ---------- Bộ HSTT đầy đủ từ file HSTT đợt trước: đọc và sửa ngay trong trình duyệt, không gửi file đi đâu ---------- */
 var TPL={name:'',buf:null,paid:''};
+window.__banFn=()=>{try{return OF.list.some(d=>d.status==='dang')}catch(_){return false}};
 function idb(){return new Promise((ok,no)=>{const q=indexedDB.open('vpkl-hstt',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
 async function tplSave(){try{const db=await idb();await new Promise((ok,no)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put({name:TPL.name,buf:TPL.buf,paid:TPL.paid},'tpl');t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch(e){log('Không lưu được file nền trong trình duyệt: '+e.message,'w')}}
 async function tplLoad(){try{const db=await idb();const v=await new Promise((ok,no)=>{const q=db.transaction('f').objectStore('f').get('tpl');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});if(v)Object.assign(TPL,v)}catch(_){}tplShow()}
 function tplShow(){const e=$('#tplInfo');if(!e)return;e.innerHTML=TPL.buf?`Nền: <b>${esc(TPL.name)}</b> · số duyệt đợt trước <input id="tplPaid" inputmode="numeric" placeholder="trống = tạm số trình" value="${esc(TPL.paid)}" style="width:150px;padding:3px 6px;font-size:12px"> đ`:'Chưa có file HSTT đợt trước'}
 document.addEventListener('change',e=>{if(e.target.id==='tplPaid'){TPL.paid=e.target.value.replace(/[^\d]/g,'');tplSave()}});
 $('#tplIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;TPL.name=f.name;TPL.buf=await f.arrayBuffer();await tplSave();tplShow();log(`📂 Đã nhận file nền ${f.name} (${(f.size/1048576).toFixed(1)} MB).`,'g');e.target.value='';
-  if(TPL.auto){TPL.auto=false;setTimeout(()=>$('#ofTotal').click(),200)}});
+  window.__ban=false;if(TPL.auto){TPL.auto=false;setTimeout(()=>$('#ofTotal').click(),200)}});
 tplLoad();
 function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 async function hsttFull(dot,S){
@@ -1007,5 +1008,6 @@ async function hsttFull(dot,S){
 }
 }
 </script>
+<script src="../tools/tu-cap-nhat.js" defer></script>
 </body>
 </html>
