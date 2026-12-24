@@ -88,6 +88,11 @@ body.pick header,body.pick aside,body.pick #drop,body.pick #res{display:none!imp
 body.pick .wrap{display:block;padding:10px}
 body.pick #zCv{height:calc(100vh - 235px)}body.pick .zc{margin:0}
 #zDone{display:none}body.pick #zDone{display:inline-flex}
+.pBox>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px}
+.pBox>summary::-webkit-details-marker{display:none}
+.pSum{color:var(--ink);line-height:1.5}.pSum b{color:var(--cy,#22d3ee);font-weight:600}
+.pEd{color:var(--mu);font-size:12px;border:1px solid var(--ln);border-radius:7px;padding:3px 8px;white-space:nowrap}
+.pBox[open] .pEd{color:var(--cy,#22d3ee)}
 </style>
 </head>
 <body>
@@ -98,9 +103,9 @@ body.pick #zCv{height:calc(100vh - 235px)}body.pick .zc{margin:0}
 
 <div class="wrap">
   <aside>
-    <div class="card">
-      <h2><i>1</i>Thông số mục</h2>
-      <div class="fm">
+    <details class="card pBox" id="pBox">
+      <summary><span class="pSum" id="pSum">Tự đọc từ bản vẽ</span><span class="pEd">✎ Sửa</span></summary>
+      <div class="fm" style="margin-top:12px">
         <label>Block<select id="pBlock"><option>4.7</option><option>4.6</option><option>4.5</option></select></label>
         <label>Đợt<input id="pDot" type="number" min="1" value="10"></label>
         <label>Tầng (ghi trong tên mục)<input id="pTang" value="2"></label>
@@ -116,8 +121,8 @@ body.pick #zCv{height:calc(100vh - 235px)}body.pick .zc{margin:0}
         <label class="w">Cách ghi dòng chi tiết<select id="pMode"><option value="gop">Gộp cấu kiện cùng kích thước (gọn)</option><option value="tung">Mỗi cấu kiện một dòng, kèm toạ độ</option></select></label>
       </div>
       <div class="formula" id="hFormula">H = 13.95-0.16-9.95</div>
-      <p class="hint">Chiều cao cột, vách, tường viết theo cote như trong hồ sơ. "Dày sàn trên" dùng để trừ phần dầm, mũ cột trong sàn và làm chiều cao thành lỗ mở.</p>
-    </div>
+      <p class="hint">Block, tầng, cote đọc tự động từ tên file và bảng cao độ trên bản vẽ. Chỉ mở ra sửa khi trang đọc sai.</p>
+    </details>
     <div class="card" id="cardThep" style="margin-top:14px" hidden>
       <h2><i>2</i>Cốt thép lanh tô, bổ trụ, giằng</h2>
       <div class="fm">
@@ -130,7 +135,7 @@ body.pick #zCv{height:calc(100vh - 235px)}body.pick .zc{margin:0}
       </div>
       <p class="hint">Theo hồ sơ đợt 9: cấu kiện có cạnh nhỏ dưới 150 mm dùng 2 thanh dọc, đai chữ U (10Φ + cạnh lớn − 2 lớp BV + 10Φ); cạnh nhỏ từ 150 mm dùng 4 thanh, đai kín. Thép tính theo kích thước trung bình từng loại.</p>
     </div>
-    <div class="card" style="margin-top:14px">
+    <div class="card" id="cardSec" style="margin-top:14px" hidden>
       <h2><i id="nSec">3</i>Tiết diện / chiều dày theo layer</h2>
       <div id="secBox"><p class="hint">Hiện ra sau khi đọc bản vẽ. Lanh tô, giằng tường lấy tiết diện ở đây (rộng×cao, mm).</p></div>
     </div>
@@ -196,7 +201,7 @@ try{const s=JSON.parse(localStorage.getItem('bocTach')||'{}');IDS.forEach(i=>{if
 const P=()=>{const o={};IDS.forEach(i=>o[i]=$('#'+i).value.trim());return o};
 const num=v=>parseFloat(String(v).replace(',','.'))||0;
 const hExpr=p=>`=${num(p.pCoteTren)}-${num(p.pDaySan)}-${num(p.pCoteDuoi)}`;
-function onParam(){const p=P();try{localStorage.setItem('bocTach',JSON.stringify(p))}catch(e){}$('#hFormula').textContent='H '+hExpr(p);if(FILES.length)build()}
+function onParam(){const p=P();{const e=$('#pSum');if(e)e.innerHTML=`Block <b>${esc(p.pBlock)}</b> · tầng <b>${esc(p.pTang)}</b> · cote <b>${esc(p.pCoteDuoi)} → ${esc(p.pCoteTren)}</b> · đợt <b>${esc(p.pDot)}</b>`}try{localStorage.setItem('bocTach',JSON.stringify(p))}catch(e){}$('#hFormula').textContent='H '+hExpr(p);if(FILES.length)build()}
 IDS.forEach(i=>$('#'+i).addEventListener('input',onParam));onParam;
 
 /* ---------- phân loại layer ---------- */
@@ -415,7 +420,7 @@ function build(){
   codes.forEach(cd=>{if(!SEC[cd])SEC[cd]=DEF_SEC[cd]||secFromName(cd,'lanhto')||'080x200'});
   const skind={};[...G.dam,...G.san,...G.vach,...G.vksan,...G.vkthanh,...G.btday].forEach(o=>{skind[o.c.code]=o.c.k;if(SEC[o.c.code]==null||SEC[o.c.code]===''){const v=secFromName(o.l,o.c.k)||(o.c.k==='san'?String(Math.round(num(p.pDaySan)*1000)):'');if(v)SEC[o.c.code]=v}});
   Object.keys(skind).sort().forEach(cd=>codes.push(cd));
-  $('#secBox').innerHTML=codes.length?`<table class="sec"><tbody>${codes.map(cd=>`<tr><td title="${esc(KNAME[skind[cd]]||'')}">${esc(cd)}</td><td><input data-c="${esc(cd)}" value="${esc(SEC[cd]??'')}" placeholder="${['dam','lanhto','giang'].includes(skind[cd])||!skind[cd]?'rộng x cao':'dày / cao mm'}" aria-label="Tiết diện ${esc(cd)}"></td></tr>`).join('')}</tbody></table><p class="hint">Lanh tô, giằng, dầm ghi rộng×cao mm (vd 300x500). Sàn, vách ghi chiều dày mm. Lấy sẵn từ tên layer nếu tên có số; lanh tô mặc định theo hồ sơ đợt 9.</p>`:'<p class="hint">Bản vẽ không có cấu kiện cần nhập tiết diện.</p>';
+  $('#cardSec').hidden=!codes.length;$('#secBox').innerHTML=codes.length?`<table class="sec"><tbody>${codes.map(cd=>`<tr><td title="${esc(KNAME[skind[cd]]||'')}">${esc(cd)}</td><td><input data-c="${esc(cd)}" value="${esc(SEC[cd]??'')}" placeholder="${['dam','lanhto','giang'].includes(skind[cd])||!skind[cd]?'rộng x cao':'dày / cao mm'}" aria-label="Tiết diện ${esc(cd)}"></td></tr>`).join('')}</tbody></table><p class="hint">Lanh tô, giằng, dầm ghi rộng×cao mm (vd 300x500). Sàn, vách ghi chiều dày mm. Lấy sẵn từ tên layer nếu tên có số; lanh tô mặc định theo hồ sơ đợt 9.</p>`:'<p class="hint">Bản vẽ không có cấu kiện cần nhập tiết diện.</p>';
   const secOf=cd=>{const s=SEC[cd]||'080x200';return{s,w:num(s.split('x')[0]),h:num(s.split('x')[1])}};
 
   // mặt bổ trụ áp vào tường: trừ ván khuôn đúng chiều dày tường áp vào (như "-0.2*2-0.08")
@@ -511,6 +516,7 @@ function build(){
     if(!i){const tl=byLayer(G.trucv);if(tl.length)muc('Trừ ván khuôn cột vách chênh cao sàn',tl.flatMap(([,l])=>l),m=>tl.forEach(([L,l])=>{const mm=U(L).match(/(\d{2,3})\s*VS\s*(\d{2,3})/);const d=mm?(+mm[2]-+mm[1])/1000:0;const F=n3(l.reduce((q,o)=>q+o.len,0)/1000);
       add(m,{C:`Trừ chênh cao sàn ${mm?mm[1]+' vs '+mm[2]:''}`,E:-1,F,H:d,Jv:F*d,L:`${l.length} đoạn`})}))}});
     work('Bê tông cột, vách','m3',1);both(false);
+    {const e=$('#pSum');if(e)e.innerHTML=`Block <b>${esc(p.pBlock)}</b> · <b>${flist.map(flName).join(', ')}</b> · cao độ <b>${Object.keys(LVall).length?'từ bảng trên bản vẽ':'nhập tay (bản vẽ không có bảng cao độ)'}</b> · đợt <b>${esc(p.pDot)}</b>`}
     WARN.push({lv:'w',l:'Cột, vách',m:`Chiều cao = cote sàn trên − ${hs} − cote sàn dưới (theo bảng cao độ). Hồ sơ đợt 9 trừ theo chiều cao dầm/sàn giao ở đỉnh từng loại (vd vách −0,45, cột −0,25): sửa cột H nếu khác. Chưa có dòng "Trừ giao dầm", "thành vách khu vực cửa"`,h:'',x:'',y:''});
   }
   else if(cotL.length||vachL.length){
