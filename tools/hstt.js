@@ -165,7 +165,7 @@
       for (const m of x.matchAll(/<c r="D(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) { const c = b.parse(m[2], m[3]); if (c.text && /\d,\d/.test(c.text)) comma.add(+m[1]); }
       if (!comma.size) continue; let n = 0;
       x = x.replace(/<f>([^<]*?)<\/f>/g, (all, f) => {
-        const g = XU(f).replace(/(?<![A-Z.])((LEFT|RIGHT|MID)\((\$?D\$?(\d+)),[^()]*\))/g, (mm, whole, fn, ref, row) => (comma.has(+row) ? `NUMBERVALUE(${whole},",",".")` : whole));
+        const g = XU(f).replace(/(?<![A-Z.])((LEFT|RIGHT|MID)\((\$?D\$?(\d+)),[^()]*\))/g, (mm, whole, fn, ref, row) => (comma.has(+row) ? `_xlfn.NUMBERVALUE(${whole},",",".")` : whole));
         if (g === XU(f)) return all; n++; return `<f>${XE(g)}</f>`; });
       if (n) { b.sheets[sh] = x; b.dirty.add(sh); nNV += n; }
     }
