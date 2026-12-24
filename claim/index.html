@@ -257,7 +257,7 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
           <label class="btn sm" id="tplBtn" style="display:none" title="Chọn file HỒ SƠ THANH TOÁN đợt trước (Excel). File chỉ đọc trong trình duyệt của bạn, không gửi lên đâu.">📂 HSTT đợt trước<input type="file" id="tplIn" accept=".xlsx" hidden></label>
           <button class="btn sm" id="fsDoi" title="Đổi thư mục Thanh toán 333A">📁</button>
           <button class="btn sm" id="ofTotal" title="Lập HỒ SƠ THANH TOÁN đợt này từ file HSTT đợt trước, cộng các hồ sơ bản vẽ đã duyệt">⬇ Lập HSTT đợt</button>
-          <span class="ofHint" id="tplInfo" style="color:var(--mu)"></span>
+          <span id="tplInfo" style="display:none"></span>
           <button class="btn sm" id="ofCfgBtn" title="Máy chủ Google, nạp dữ liệu HĐ, chốt đợt">⚙</button>
           <span class="ofHint" title="Thả bản vẽ → các bàn tự bóc cả bản vẽ (full trục); bật Khoanh trục khi chỉ làm một phần →, khớp BOQ, lập hồ sơ. Block, tầng, cao độ tự đọc từ bản vẽ; sai thì sửa trên trang Bóc tách rồi Chạy lại.">ⓘ Thả bản vẽ → tự ra hồ sơ (full trục)</span>
         </div>
@@ -997,7 +997,7 @@ function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.create
 const FS={ok:'showDirectoryPicker' in window,dir:null};
 async function fsLoad(){try{const db=await idb();FS.dir=await new Promise(ok=>{const q=db.transaction('f').objectStore('f').get('dir');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(_){}fsShow()}
 async function fsSave(){try{const db=await idb();await new Promise(ok=>{const t=db.transaction('f','readwrite');t.objectStore('f').put(FS.dir,'dir');t.oncomplete=ok;t.onerror=ok})}catch(_){}}
-function fsShow(){const e=$('#tplInfo');if(!e)return;if(FS.dir)e.innerHTML=`📁 <b>${esc(FS.dir.name)}</b> · tự lấy file đợt trước, ghi file đợt mới vào thư mục Đợt NN · số duyệt đợt trước <input id="tplPaid" inputmode="numeric" placeholder="trống = tạm số trình" value="${esc(TPL.paid)}" style="width:140px;padding:3px 6px;font-size:12px"> đ`;else tplShow()}
+function fsShow(){const e=$('#tplInfo');try{$('#fsDoi').title=FS.dir?'Thư mục đang dùng: '+FS.dir.name+' (bấm để đổi)':'Chọn thư mục Thanh toán 333A'}catch(_){}if(!e)return;if(FS.dir)e.innerHTML=`📁 <b>${esc(FS.dir.name)}</b> · tự lấy file đợt trước, ghi file đợt mới vào thư mục Đợt NN · số duyệt đợt trước <input id="tplPaid" inputmode="numeric" placeholder="trống = tạm số trình" value="${esc(TPL.paid)}" style="width:140px;padding:3px 6px;font-size:12px"> đ`;else tplShow()}
 async function fsPerm(ask){if(!FS.dir)return false;try{if(await FS.dir.queryPermission({mode:'readwrite'})==='granted')return true;if(!ask)return false;return await FS.dir.requestPermission({mode:'readwrite'})==='granted'}catch(_){return false}}
 const nfc=x=>x.normalize('NFC');
 async function fsGoc(){let d=FS.dir,n=0;for await(const [k,h] of d.entries())if(h.kind==='directory'&&/^Đợt\s*\d+$/i.test(nfc(k)))n++;
