@@ -172,6 +172,8 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
 </style>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="../tools/hstt.js"></script>
 </head>
 <body>
 <header>
@@ -252,7 +254,9 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
           <label class="ofF">Đợt<input data-o="pDot" type="number" value="10" id="ofDot"></label>
           <label class="ofF ofB">BBNT<input data-o="pBBNT" placeholder="mã BBNT, trống = chưa NT"></label>
           <label class="ofF ofK" title="Mặc định bóc full trục (cả bản vẽ). Bật khi chỉ làm một phần: bản vẽ hiện ra để khoanh vùng theo trục."><input type="checkbox" id="ofKhoanh"> Khoanh trục</label>
-          <button class="btn sm" id="ofTotal" disabled title="Gộp mọi hồ sơ đã được CĐT duyệt của đợt này thành một file">⬇ Hồ sơ tổng đợt</button>
+          <label class="btn sm" id="tplBtn" title="Chọn file HỒ SƠ THANH TOÁN đợt trước (Excel). File chỉ đọc trong trình duyệt của bạn, không gửi lên đâu.">📂 HSTT đợt trước<input type="file" id="tplIn" accept=".xlsx" hidden></label>
+          <button class="btn sm" id="ofTotal" title="Lập HỒ SƠ THANH TOÁN đợt này từ file HSTT đợt trước, cộng các hồ sơ bản vẽ đã duyệt">⬇ Lập HSTT đợt</button>
+          <span class="ofHint" id="tplInfo" style="color:var(--mu)"></span>
           <button class="btn sm" id="ofCfgBtn" title="Máy chủ Google, nạp dữ liệu HĐ, chốt đợt">⚙</button>
           <span class="ofHint" title="Thả bản vẽ → các bàn tự bóc cả bản vẽ (full trục); bật Khoanh trục khi chỉ làm một phần →, khớp BOQ, lập hồ sơ. Block, tầng, cao độ tự đọc từ bản vẽ; sai thì sửa trên trang Bóc tách rồi Chạy lại.">ⓘ Thả bản vẽ → tự ra hồ sơ (full trục)</span>
         </div>
@@ -818,7 +822,7 @@ function ofRow(d){const [t,c]=OF_ST[d.status]||['',''];const who=d.holder&&byId[
   if(OF.dec&&OF.dec.id===d.id)h+=`<tr class="dec"><td colspan="7"><b style="color:${OF.dec.ok?'var(--gr)':'var(--rd)'}">${OF.dec.ok?'Duyệt':'Trả lại'} ${esc(d.id)} ở bàn ${esc(RNAME[d.dang_o]||'')}:</b> <input id="decY" placeholder="${OF.dec.ok?'Ý kiến (không bắt buộc)':'Lý do trả lại (bắt buộc)'}" aria-label="Ý kiến"> <button class="btn ${OF.dec.ok?'ok':'no'} sm" data-dec-go="1">Xác nhận</button><button class="btn sm" data-dec-x="1">Huỷ</button></td></tr>`;
   return h}
 function ofRender(){
-  try{const dot=curDot(),L=OF.list.filter(d=>+d.p.pDot===dot);$('#sHs').textContent=L.length;$('#sWait').textContent=L.filter(d=>d.status==='duyet').length;$('#sOk').textContent=L.filter(d=>d.status==='xong').length;$('#ofTotal').disabled=!L.some(d=>d.status==='xong');$('#ofTotal').textContent='⬇ Hồ sơ tổng đợt '+dot;renderFlow()}catch(e){}
+  try{const dot=curDot(),L=OF.list.filter(d=>+d.p.pDot===dot);$('#sHs').textContent=L.length;$('#sWait').textContent=L.filter(d=>d.status==='duyet').length;$('#sOk').textContent=L.filter(d=>d.status==='xong').length;void !L.some(d=>d.status==='xong');$('#ofTotal').textContent='⬇ Hồ sơ tổng đợt '+dot;renderFlow()}catch(e){}
   $('#ofList').innerHTML=OF.list.length?`<table class="oft"><thead><tr><th>Mã hồ sơ</th><th>Bản vẽ</th><th>Phạm vi</th><th>Đang ở</th><th>Trạng thái</th><th class="num">Đề nghị TT</th><th></th></tr></thead><tbody>${OF.list.map(ofRow).join('')}</tbody></table>`:'';
   HUM.forEach(h=>{const e=$('#n-'+h.id);if(!e)return;e.querySelector('.inbox')?.remove();const n=OF.list.filter(d=>d.holder===h.id&&(d.status==='duyet'||d.status==='tra')).length;
     if(n){const s=document.createElement('span');s.className='inbox';s.textContent='📥 '+n;e.appendChild(s)}});
@@ -947,7 +951,9 @@ function ofSheets(wb,d,rows){
   wb.worksheets.forEach((w,i)=>w.orderNo=i);
 }
 
-$('#ofTotal').onclick=async()=>{const dot=curDot(),S=dotSum(dot);if(!S.ok.length)return;
+$('#ofTotal').onclick=async()=>{const dot=curDot(),S=dotSum(dot);
+  if(TPL.buf){try{await hsttFull(dot,S)}catch(e){log('✗ '+e.message,'r')}return}
+  log(`📂 Chọn file "HỒ SƠ THANH TOÁN ĐỢT ${dot-1}.xlsx" ở cửa sổ vừa mở, trang tự lập bộ HSTT đợt ${dot} ngay sau khi chọn.`,'w');TPL.auto=true;$('#tplIn').click();return;
   try{await bocTach();const EX=$('#bocFrame').contentWindow.ExcelJS;const wb=new EX.Workbook();wb.calcProperties.fullCalcOnLoad=true;
     const d={id:'TONG-DOT'+dot,p:{pBlock:[...new Set(S.ok.map(x=>x.p.pBlock))].join(', '),pTang:S.ok.length+' hồ sơ',pDot:dot},tong:S.tong,note:{}};
     ofSheets(wb,d,S.rows);const ws=wb.getWorksheet('De_nghi_TT');ws.addRow([]);ws.addRow(['Các hồ sơ gộp vào đợt:']).font={name:'Arial',bold:true};
@@ -976,6 +982,29 @@ document.addEventListener('change',e=>{const t=e.target;if(t.matches('#lvRes sel
   if(t.closest('.ofBar')&&t.dataset.o==='pDot')ofRender();if(t.closest('.ofBar'))try{const bt=JSON.parse(localStorage.getItem('bocTach')||'{}');Object.assign(bt,ofPar());localStorage.setItem('bocTach',JSON.stringify(bt))}catch(_){}});
 ofRender();
 select(cur);
+/* ---------- Bộ HSTT đầy đủ từ file HSTT đợt trước: đọc và sửa ngay trong trình duyệt, không gửi file đi đâu ---------- */
+var TPL={name:'',buf:null,paid:''};
+function idb(){return new Promise((ok,no)=>{const q=indexedDB.open('vpkl-hstt',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+async function tplSave(){try{const db=await idb();await new Promise((ok,no)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put({name:TPL.name,buf:TPL.buf,paid:TPL.paid},'tpl');t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch(e){log('Không lưu được file nền trong trình duyệt: '+e.message,'w')}}
+async function tplLoad(){try{const db=await idb();const v=await new Promise((ok,no)=>{const q=db.transaction('f').objectStore('f').get('tpl');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});if(v)Object.assign(TPL,v)}catch(_){}tplShow()}
+function tplShow(){const e=$('#tplInfo');if(!e)return;e.innerHTML=TPL.buf?`Nền: <b>${esc(TPL.name)}</b> · số duyệt đợt trước <input id="tplPaid" inputmode="numeric" placeholder="trống = tạm số trình" value="${esc(TPL.paid)}" style="width:150px;padding:3px 6px;font-size:12px"> đ`:'Chưa có file HSTT đợt trước'}
+document.addEventListener('change',e=>{if(e.target.id==='tplPaid'){TPL.paid=e.target.value.replace(/[^\d]/g,'');tplSave()}});
+$('#tplIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;TPL.name=f.name;TPL.buf=await f.arrayBuffer();await tplSave();tplShow();log(`📂 Đã nhận file nền ${f.name} (${(f.size/1048576).toFixed(1)} MB).`,'g');e.target.value='';
+  if(TPL.auto){TPL.auto=false;setTimeout(()=>$('#ofTotal').click(),200)}});
+tplLoad();
+function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+async function hsttFull(dot,S){
+  if(!window.JSZip||!window.HSTT)throw new Error('Không tải được thư viện đọc file Excel (cần mạng), tải lại trang bằng Ctrl+F5.');
+  log(`── LẬP HỒ SƠ THANH TOÁN ĐỢT ${dot} từ ${TPL.name}`,'a');
+  const b=await HSTT.Book.open(JSZip,TPL.buf.slice(0));const codes=await HSTT.mapCodes(b);
+  const info=await HSTT.chuyenDot(b,{dot,daThanhToan:+TPL.paid||0});
+  const items=[];for(const d of S.ok){if(!d.dbkl)continue;for(const cv of d.dbkl){const m=(d.res?.map||[]).find(r=>r.C===cv.C);if(!m||!m.code||m.nt===false)continue;items.push({code:m.code,cv,mucs:cv.mucs,from:d.id})}}
+  const g=await HSTT.ghiDBKL(b,codes,items,dot);
+  b.log.forEach(x=>log('   '+x,/CẦN/.test(x)?'w':''));
+  const out=await b.save();const name=`HỒ SƠ THANH TOÁN ĐỢT ${dot}.xlsx`;dlBlob(name,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  log(`⬇ ${name}: ${g.done.length} công việc có mục DBKL mới. Excel tự tính lại khi mở.`,'g');
+  log('   Nhắc: số duyệt đợt trước (ô bên cạnh), khấu trừ khác GTTT mục (j), ngày ký ở COVER/GTTT.','w');
+}
 }
 </script>
 </body>
