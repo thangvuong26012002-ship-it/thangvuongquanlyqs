@@ -970,6 +970,8 @@ window.BocTach={
   params:()=>P(),
   detected:()=>detect(FILES),
   async run(files){await handle(files);return this.state()},
+  dbkl:()=>ROWS.filter(r=>r.t==='cv').map(c=>({C:c.C,D:c.D,div:c.div,mucs:c.mucs.map(m=>({B:m.B,C:m.C,D:m.D,E:m.E,L:m.L,N:m.N,R:m.R,kids:m.kids.map(k=>({B:k.B,C:k.C,D:k.D,E:k.E,F:k.F,Ff:k.Ff,G:k.G,Gf:k.Gf,H:k.H,Hf:k.Hf,I:k.I,If:k.If,Jf:k.Jf,Jv:k.Jv,L:k.L}))}))})),
+  setNT(v){ROWS.forEach(r=>{if(r.t==='muc'&&!r.N)r.N=v})},
   state:()=>({rows:ROWS.map(r=>({t:r.t,A:r.A,B:r.B,C:r.C,D:r.D,E:r.E,div:r.div,J:r.J,K:r.K,Jv:r.Jv,L:r.L,N:r.N})),
     cv:ROWS.filter(r=>r.t==='cv').map(c=>({A:c.A,C:c.C,D:c.D,K:c.K,mucs:c.mucs.map(m=>({C:m.C,N:m.N,K:m.K/c.div,kids:[...new Set(m.kids.map(k=>k.C))].slice(0,30)}))})),
     warn:WARN.map(w=>({lv:w.lv,l:w.l,m:w.m})),kpi:{...KPI},layers:LAYERS.map(s=>({l:s.l,k:s.c.k,n:s.n})),files:FILES.map(f=>f.name)}),
