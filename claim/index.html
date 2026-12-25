@@ -247,6 +247,7 @@ tr.dec td{background:#111a2d}.dec input{min-height:30px;width:min(420px,60%);pad
     <div class="pane show" id="so-do">
       <p class="h"><span style="color:var(--mu)">LUỒNG DỮ LIỆU — TỪ BẢN VẼ SHOP ĐẾN ĐỀ NGHỊ THANH TOÁN</span></p>
       <div class="flow" id="flow"></div>
+      <div id="banThat" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:14px 18px;border:2px solid #f59e0b;border-radius:14px;background:#2a1d06;color:#fde68a;font-size:14px;line-height:1.5"><span style="flex:1;min-width:260px"><b style="color:#fff;font-size:15px">Trang này KHÔNG có AI: các agent chỉ chạy theo công thức.</b><br>Muốn Claude đọc bản vẽ, suy nghĩ thật và ra bộ HSTT đầy đủ thì làm ở trang Claude.</span><a href="https://claude.ai/artifact/8Sgeu9Cqt7deEz3KkCF5Hs" target="_blank" rel="noopener" style="background:#f59e0b;color:#1a1204;font-weight:800;padding:12px 18px;border-radius:10px;text-decoration:none;white-space:nowrap">🧠 Mở trang Claude chạy thật →</a></div>
       <div class="card office">
         <div class="ofBar">
           <span class="ofT"><i class="dot" style="background:var(--am);box-shadow:0 0 8px var(--am)"></i>HỘP THƯ ĐẾN</span>
@@ -422,7 +423,7 @@ async function run(i){
   }else{
    setNode(who,'run','Đang xử lý');log(`→ ${w.n}: ${txt}`);await sleep(900);
   }
-  setNode(who,'done','Hoàn tất');st[k]='done';v.p=Math.round((k+1)/v.s.length*100);renderSteps(st);renderNV();
+  setNode(who,'done',ap?'Đã duyệt':'Xong (công thức)');st[k]='done';v.p=Math.round((k+1)/v.s.length*100);renderSteps(st);renderNV();
  }
  v.done=true;doneSet.add(i);renderNV();log(`── KẾT QUẢ ${v.c}: hoàn tất ${v.s.length}/${v.s.length} bước`,'g');
 }
@@ -1033,6 +1034,7 @@ async function hsttFull(dot,S){
   const b=await HSTT.Book.open(JSZip,TPL.buf.slice(0));const codes=await HSTT.mapCodes(b);
   const info=await HSTT.chuyenDot(b,{dot,daThanhToan:+TPL.paid||0});
   const items=[];for(const d of S.ok){if(!d.dbkl){log(`   ⚠ ${d.id}: hồ sơ lập trước bản sửa này chưa lưu dòng DBKL nên chưa ghi vào HSTT. Xoá (✕) rồi thả lại bản vẽ.`,'w');continue}for(const cv of d.dbkl){const m=(d.res?.map||[]).find(r=>r.C===cv.C);if(!m||!m.code||m.nt===false)continue;items.push({code:m.code,cv,mucs:cv.mucs,from:d.id})}}
+  const cu=await HSTT.docMuc(b);for(const it of items){const d=S.ok.find(x=>x.id===it.from);it.mucs=it.mucs.map(m=>{const t=HSTT.timTrung(cu,d.p.pBlock,it.cv.C,m.C,d.p.pTang);if(t)log(`⚠ ${m.C}: ${t.phan?'có thể trùng một phần với':'ĐÃ THANH TOÁN, để x0. Xem'} ${t.sheet} dòng ${t.r} (${t.L.replace(/\s+/g,' ')})`,'r');return{...m,trung:t&&!t.phan?t:null}})}
   const g=await HSTT.ghiDBKL(b,codes,items,dot);
   b.log.forEach(x=>log('   '+x,/CẦN/.test(x)?'w':''));
   const out=await b.save();const name=`HỒ SƠ THANH TOÁN ĐỢT ${dot}.xlsx`;await ghiRa(dot,name,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));

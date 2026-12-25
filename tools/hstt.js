@@ -195,8 +195,8 @@
       for (const it of list) for (const mu of it.mucs) {
         mi++; const mr = r, ln = mu.kids.length, lr = mr + ln;
         const name = String(mu.C || '').replace(/^\d+(\.\d+)?\.?\s+/, '');
-        rows.push({ r: mr, cells: { B: { v: mu.B || null, s: st(mucS, 'B') }, C: { v: `${nMaj}.${mi} ${name}`, s: st(mucS, 'C') }, D: { v: 'Số tầng', s: st(mucS, 'D') }, E: { v: +mu.E || 1, s: st(mucS, 'E') },
-          J: { v: `=SUBTOTAL(9,J${mr + 1}:J${lr})`, s: st(mucS, 'J') }, K: { v: `=SUBTOTAL(9,K${mr + 1}:K${lr})`, s: st(mucS, 'K') }, L: { v: `Đợt ${dot}`, s: st(mucS, 'L') }, N: { v: mu.N || null, s: st(mucS, 'N') }, [bvCol]: { v: mu.R || null, s: st(mucS, bvCol) } } });
+        rows.push({ r: mr, cells: { B: { v: mu.B || null, s: st(mucS, 'B') }, C: { v: `${nMaj}.${mi} ${name}`, s: st(mucS, 'C') }, D: { v: 'Số tầng', s: st(mucS, 'D') }, E: { v: mu.trung ? 0 : +mu.E || 1, s: st(mucS, 'E') },
+          J: { v: `=SUBTOTAL(9,J${mr + 1}:J${lr})`, s: st(mucS, 'J') }, K: { v: `=SUBTOTAL(9,K${mr + 1}:K${lr})`, s: st(mucS, 'K') }, L: { v: mu.trung ? `x0: đã tính ở dòng ${mu.trung.r} (${mu.trung.L.replace(/\s+/g, ' ').trim()})` : `Đợt ${dot}`, s: st(mucS, 'L') }, N: { v: mu.N || null, s: st(mucS, 'N') }, [bvCol]: { v: mu.R || null, s: st(mucS, bvCol) } } });
         r++;
         for (const k of mu.kids) {
           const cells = { B: { v: k.B || mu.B || null, s: st(ctS, 'B') }, C: { v: k.C || '', s: st(ctS, 'C') }, D: { v: k.D === '' || k.D == null ? null : k.D, s: st(ctS, 'D') }, E: { v: +k.E || 0, s: st(ctS, 'E') } };
@@ -209,13 +209,45 @@
       const last = r - 1; await b.appendRows(sh, rows);
       const add = (f, col) => f.replace(new RegExp(`SUBTOTAL\\(9,${col}(\\d+):${col}(\\d+)\\)`), (s) => `(${s}+SUBTOTAL(9,${col}${first}:${col}${last}))`);
       await b.set(sh, 'K' + cvR, '=' + add(kf, 'K')); if (/SUBTOTAL\(9,J/.test(jf)) await b.set(sh, 'J' + cvR, '=' + add(jf, 'J'));
-      const kl = list.reduce((s, it) => s + it.mucs.reduce((q, mu) => q + mu.kids.reduce((w, k) => w + (+k.Jv || 0) * (+k.E || 0), 0) * (+mu.E || 1), 0), 0);
+      const kl = list.reduce((s, it) => s + it.mucs.reduce((q, mu) => q + mu.kids.reduce((w, k) => w + (+k.Jv || 0) * (+k.E || 0), 0) * (mu.trung ? 0 : +mu.E || 1), 0), 0);
       done.push({ code: list[0].code, sheet: sh, cvRow: cvR, rows: `${first}-${last}`, muc: mi, kl });
       L.push(`${sh}: công việc dòng ${cvR} (${list[0].code}) thêm ${mi} mục ở dòng ${first}-${last}, cộng vào SUBTOTAL; khối lượng thêm ≈ ${kl.toFixed(3)} (đơn vị dòng chi tiết)`);
     }
     return { done, skip };
   }
+  // các mục đã có trong DBKL của file đợt trước: để không trình lại phần đã thanh toán
+  const bo = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  function khoaMuc(t) { // san: tập chỉ số tầng (hầm B3 = -2, B2 = -1, B1 = 0, tầng 1 = 1…); cột vách tính theo đoạn, dầm sàn theo tầng
+    const x = bo(t).replace(/^\s*\d+(\.\d+)*\.?\s+/, '').replace(/block\s*\d+(\.\d+)?/g, ' ').replace(/tang\s*/g, 't').replace(/\bt\s+(\d)/g, 't$1').replace(/\bb(\d)[a-z]\b/g, 'b$1');
+    const ck = ['vtb', 'vtm1', 'vtm2', 'vtm', 'bien', 'san moi', 'thang bo', 'be nuoc', 'cot', 'vach', 'dam', 'san'].find((w) => x.includes(w)) || '';
+    const so = (a, n) => (a === 'b' ? 1 - +n : +n), d = [];
+    const y = x.replace(/\bt(\d+)((?:\s*,\s*\d+)+)/g, (m, a, r) => 't' + a + r.replace(/(\d+)/g, 't$1'));
+    const T = [...y.matchAll(/\b([bt])(\d+)\b/g)]; let khoang = false;
+    T.forEach((m, k) => { d.push(so(m[1], m[2])); if (k && /^\s*(?:-|den|~|->)\s*(?:ham\s*)?$/.test(y.slice(T[k - 1].index + T[k - 1][0].length, m.index))) { khoang = true; for (let v = d[d.length - 2] + 1; v < d[d.length - 1]; v++) d.splice(-1, 0, v); } });
+    const dung = !['dam', 'san', 'san moi'].includes(ck); const san = new Set(d); if (dung && khoang && san.size > 1) san.delete(Math.max(...san));
+    return { san: [...san], ck };
+  }
+  const loaiCV = (t) => { const x = bo(t); return /cot thep/.test(x) ? 'thep' : /van khuon|van tuong|van /.test(x) ? 'vk' : /be tong/.test(x) ? 'bt' : ''; };
+  async function docMuc(b) { // [{sheet,r,C,L,N,loai,san,ck,K}]
+    const out = [];
+    for (const sh of Object.keys(b.path).filter((n) => /^DBKL-KC \d/.test(n))) {
+      const x = await b.xml(sh); let loai = '';
+      for (const m of x.matchAll(/<row r="(\d+)"[^>]*?(?<!\/)>([\s\S]*?)<\/row>/g)) {
+        const o = {}; for (const c of m[2].matchAll(CELL_RE)) if ('ACDJKLN'.includes(c[1])) o[c[1]] = b.parse(c[3], c[4]);
+        const C = (o.C || {}).text || ''; if (!C) continue;
+        if (/^\s*\d+(\.\d+)+\.?\s/.test(C)) { const L = (o.L || {}).text || ''; if (/đợt/i.test(L)) out.push({ sheet: sh, r: +m[1], C, L, N: (o.N || {}).text || '', loai, K: (o.K || {}).num, ...khoaMuc(C) }); }
+        else if ((o.D || {}).text && loaiCV(C) && /SUBTOTAL/.test((o.K || {}).f || '')) loai = loaiCV(C);
+      }
+    }
+    return out;
+  }
+  function timTrung(muc, block, cvTen, mucTen, tang) { // trả về mục cũ bao trọn phạm vi; chỉ trùng một phần thì .phan = true
+    const k = khoaMuc(mucTen), loai = loaiCV(cvTen); if (!k.san.length && tang) k.san = khoaMuc(/^\d/.test(tang) ? 'T' + tang : tang).san; if (!k.san.length || !loai) return null;
+    const cv = ['cot', 'vach']; const L = muc.filter((q) => q.sheet === 'DBKL-KC ' + block && q.loai === loai && (q.ck === k.ck || (cv.includes(q.ck) && cv.includes(k.ck))) && k.san.some((s) => q.san.includes(s)));
+    const du = L.find((q) => k.san.every((s) => q.san.includes(s))); if (du) return du;
+    return L.length ? { ...L[0], phan: true } : null;
+  }
   const fm = (v) => (v == null ? '—' : Math.round(v).toLocaleString('vi-VN'));
-  const api = { Book, mapCodes, chuyenDot, ghiDBKL, colL, colN };
+  const api = { Book, mapCodes, chuyenDot, ghiDBKL, docMuc, timTrung, colL, colN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HSTT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
