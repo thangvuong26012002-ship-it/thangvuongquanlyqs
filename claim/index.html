@@ -812,7 +812,7 @@ function ofRow(d){const [t,c]=OF_ST[d.status]||['',''];const who=d.holder&&byId[
   const canDec=d.server&&d.status==='duyet'&&ONLINE()&&ME.roles.includes(d.dang_o);
   const canDel=d.server?(ONLINE()&&(ME.roles.includes('ADMIN')||(d.tao_boi===ME.email&&d.status==='tra'))):!(OF.running&&OF.cur===d.id);
   const scope=d.p.pBlock==='?'?'đang đọc…':`B${esc(d.p.pBlock)} · ${/^B/.test(d.p.pTang)?'Hầm ':'T'}${esc(d.p.pTang)}${+d.p.pSoTang>1?' ('+d.p.pSoTang+' tầng)':''}${d.p.zoneLab&&d.p.zoneLab.length?' · '+esc(d.p.zoneLab.join('; ')):''} · đợt ${esc(d.p.pDot)}`;
-  let h=`<tr data-id="${esc(d.id)}"><td class="mono">${esc(d.id)}${d.server&&d.phien_ban>1?`<small class="pb">v${d.phien_ban}</small>`:''}</td><td title="${esc(d.file)}">${esc(d.file)}</td><td>${scope}</td><td>${esc(who)}</td><td><span class="chip ${c}">${t}</span></td><td class="num">${d.tong&&d.tong.dn?fm(d.tong.dn)+' đ':''}</td><td>`
+  let h=`<tr data-id="${esc(d.id)}"><td class="mono">${esc(d.id)}${d.server&&d.phien_ban>1?`<small class="pb">v${d.phien_ban}</small>`:''}</td><td title="${esc(d.file)}">${esc(d.file)}</td><td>${scope}</td><td>${esc(who)}</td><td><span class="chip ${c}">${t}</span>${d.status==='loi'&&d.loi?`<div style="color:#fca5a5;font-size:12px;max-width:340px;white-space:normal;margin-top:4px">${esc(d.loi)}</div>`:''}</td><td class="num">${d.tong&&d.tong.dn?fm(d.tong.dn)+' đ':''}</td><td>`
    +(live?`<button class="btn ok sm" data-ok="1">✓ Duyệt</button><button class="btn no sm" data-ok="0">↺ Trả lại</button>`:'')
    +(canDec?`<button class="btn ok sm" data-dec="1" data-id="${esc(d.id)}">✓ Duyệt</button><button class="btn no sm" data-dec="0" data-id="${esc(d.id)}">↺ Trả lại</button>`:'')
    +(d.excel_url?`<a class="btn sm" href="${esc(d.excel_url)}" target="_blank" rel="noopener">📎 Excel</a>`:OF.blob[d.id]?`<button class="btn sm" data-dl="${esc(d.id)}">⬇ Excel</button>`:'')
@@ -865,7 +865,7 @@ function ofAdd(files){
 async function ofPump(){if(OF.running)return;const id=OF.queue.shift();if(!id)return;const d=OF.list.find(x=>x.id===id);if(!d)return ofPump();
   if(busy){log('Hộp thư: đang chạy luồng mô phỏng, hồ sơ chờ.','w');OF.queue.unshift(id);setTimeout(ofPump,1500);return}
   OF.running=busy=true;$('#run').disabled=$('#all').disabled=true;
-  try{await ofProcess(d)}catch(e){d.status='loi';log(`✗ ${d.id}: ${e.message}`,'r')}
+  try{await ofProcess(d)}catch(e){d.status='loi';d.loi=String(e.message||e);log(`✗ ${d.id}: ${e.message}`,'r')}
   OF.running=busy=false;$('#run').disabled=$('#all').disabled=false;ofSave();ofRender();ofPump()}
 
 async function ofGate(d,k,state){const [who,txt]=OF_STEPS[k],w=byId[who];
