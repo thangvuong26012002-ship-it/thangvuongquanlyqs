@@ -963,7 +963,10 @@ zcv.addEventListener('pointerup',()=>{const d=ZV.drag;ZV.drag=null;if(d&&!d.pan&
 zcv.addEventListener('wheel',e=>{e.preventDefault();const k=Math.exp(-e.deltaY*0.0015),[wx,wy]=s2w(e.offsetX,e.offsetY);ZV.s*=k;ZV.tx=e.offsetX-wx*ZV.s;ZV.ty=e.offsetY+wy*ZV.s;zDraw()},{passive:false});
 zcv.addEventListener('dblclick',zFit);
 addEventListener('resize',()=>zDraw());
-$('#zDone').addEventListener('click',()=>{document.body.classList.remove('pick');const r=ZV.done;ZV.done=null;r&&r(ZONES.map(z=>({...z})))});
+$('#zClr').addEventListener('click',()=>{if(ZV.done)setTimeout(()=>$('#zDone').click(),0)});
+$('#zDone').addEventListener('click',()=>{if(ZONES.length){const n=FILES.reduce((q,F)=>{const zs=ZONES.filter(z=>z.f===F.name);return q+(zs.length?F.items.filter(it=>{if(classify(it.l).k==='bo'||it.v.length<2)return false;const c=bbox(it.v);return !!zIn(zs,c.cx,c.cy)}).length:0)},0);
+  if(!n){$('#zInfo').innerHTML='· <b style="color:#f87171">Vùng khoanh không trúng nét nào cần bóc. Khoanh lại vào phần nét màu xanh, hoặc bấm "Bỏ khoanh, bóc cả bản vẽ".</b>';return}}
+document.body.classList.remove('pick');const r=ZV.done;ZV.done=null;r&&r(ZONES.map(z=>({...z})))});
 
 window.BocTach={
   setParams(o){for(const [k,v] of Object.entries(o||{})){const e=$('#'+k);if(e&&v!=null)e.value=v}onParam()},
